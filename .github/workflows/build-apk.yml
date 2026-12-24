@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Extract Android project
+        run: unzip -o bhawsar-shadi-android-project.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,9 +19,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.1.0"
-      - run: gradle --no-daemon assembleDebug
+      - name: Build debug APK
+        run: gradle --no-daemon -p bhawsar-shadi-android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: bhawsar-shadi-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: bhawsar-shadi-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
