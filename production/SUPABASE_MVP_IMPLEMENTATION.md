@@ -1,154 +1,157 @@
-# Bhawsar Shadi — Supabase MVP implementation plan
+# Bhawsar Shadi — production implementation plan
 
-## Product scope
+## Product definition
 
-Android-only matrimonial app for an initial pilot of approximately 400 profiles. The selected launch features are:
+Native Android matrimonial app for Bhawsar community discovery, with a separate secure web admin console. Initial target is a closed pilot of approximately 400 profiles.
 
-- Email and Google sign-in
-- Self or family-managed profile creation
-- Detailed matrimonial profiles
-- Community and sub-community
-- Education, occupation and income range
-- Private profile photos and visibility settings
-- Partner preferences
-- Advanced search and paginated discovery
-- Swipe-style discovery (interested / skip)
-- Preferred and two-way matches
-- Send, receive, accept and decline interests
-- Recently joined profiles
-- In-app notifications and Android push notifications
-- Private one-to-one chat after accepted interest
-- Block, report, hide profile and delete account
+### User experience
+- Email and Google sign-in (Google OAuth configuration still pending).
+- An account can create and manage its own adult profile or adult family-managed profiles.
+- Detailed matrimonial profile, photos, partner preferences, education, occupation, income range and location.
+- Swipe/card discovery: photo and concise information first; expand for full public matrimonial details.
+- User chooses Interested or Uninterested. Both decisions can be changed later.
+- A user's one-sided decision is private: no receiver inbox, no incoming-like notification and no inbound swipe query.
+- A match is created only when both users independently have the current decision interested.
+- Only active mutual matches can chat.
+- Changing a decision to uninterested ends an active match and disables chat for both participants.
+- A later mutual re-like creates a new match and new conversation; old conversation history is retained only for the configured safety/moderation retention period.
+- Block, report, hide, delete account, recently joined profiles and push notifications.
 
-## Architecture decisions
+### Admin experience
+- Separate web console; admins do not participate in matching.
+- Roles: super_admin, moderator, support_admin.
+- Admin profile management, manual profile creation tied to an existing Auth account, verify/hide/suspend/restore, reports, photo review, restrictions and platform settings.
+- Authorized admins can inspect current swipe decisions, match history and conversations.
+- Message review is restricted to Moderator and Super Admin, requires a case/reason on every read, and writes to an append-only audit log.
+- Configurable per-profile limits include discovery/like/chat permissions, daily swipe count, daily message count, maximum active matches and optional expiry.
+- Users must be informed in privacy disclosures that authorized moderators can inspect chats for safety investigations. Set a concrete retention policy before real users join.
 
-| Layer | Decision |
-|---|---|
-| Android | Kotlin, Jetpack Compose, Navigation Compose, ViewModel, Coroutines |
-| Authentication | Supabase Auth: email/password or email link, Google OAuth |
-| Database | Supabase PostgreSQL |
-| API | Supabase Data API + PostgreSQL RPC for transactional operations |
-| Photo storage | Private Storage bucket `profile-photos` |
-| Realtime | Supabase Realtime for chat and notification updates |
-| Push | Firebase Cloud Messaging; send from a trusted server/Edge Function only |
-| Admin | No custom dashboard in MVP; use Supabase dashboard for moderation operations |
-| Hosting | Supabase Free during development and closed pilot |
+## Production architecture
 
-Do not deploy the previous NestJS/AWS backend in parallel for this MVP. Keep it as a possible later migration path only.
+| Layer | Selected technology | Responsibility |
+|---|---|---|
+| Android | Kotlin, Jetpack Compose, Material 3 | Matrimonial user experience |
+| Authentication | Supabase Auth | Email and Google sign-in |
+| Database | Supabase PostgreSQL | Profiles, preferences, decisions, matches, chat, reports and restrictions |
+| Authorization | PostgreSQL RLS + role-gated RPCs | Enforce user/admin boundaries server-side |
+| API | Supabase Data API + PostgreSQL RPC | Discovery, swipes, messages and admin operations |
+| Photos | Private Supabase Storage | User photos; approved, authorized signed access |
+| Realtime | Supabase Realtime | Active-match chat and user-owned updates |
+| Server operations | Supabase Edge Functions | FCM, account deletion, retention cleanup and workflows needing server secrets |
+| Push | Firebase Cloud Messaging | Android push, delivered from trusted server code |
+| Admin console | Separate Next.js web application | Moderation, support and audited operations |
+| Source / CI | GitHub + GitHub Actions | Code review, SQL checks, Android build and release pipeline |
 
-## Important account/profile model
+Do not deploy the legacy AWS/NestJS experiment in parallel. Supabase is the selected backend for the first release.
 
-An authenticated account can manage more than one matrimonial profile (for example, a parent managing an adult child's profile). Every profile row therefore has an `account_user_id` owner and a `profile_for` relationship. Interests, shortlists, preferences and chats refer to the matrimonial profile, while authorization checks the authenticated account owner.
+## Database migrations
 
-Private contact details and exact date of birth are kept in `profile_private`, separate from discoverable profile fields. Do not return this table from public profile/search queries.
+Apply SQL in timestamp order to a disposable staging project first:
 
-## Database migration
+1. 20261225000100_initial_schema.sql — foundational profiles, private data, photos, preferences, reports, chat and legacy interest structures.
+2. 20261225000200_interest_rpcs.sql — legacy interest RPCs (retired by migration 007).
+3. 20261225000300_photo_safety_and_chat_blocking.sql — photo approval and verification protection, block-aware chat policies.
+4. 20261225000400_mutual_swipes_and_moderation.sql — private swipe decisions, mutual matches, chat/message RPC, admin roles, audit logs, restrictions and initial admin operations.
+5. 20261225000500_safe_discovery_and_profile_apis.sql — safe profile/discovery RPCs, two-way preference filtering and owner-only decision retrieval.
+6. 20261225000600_admin_operations.sql — admin conversation/report management, admin roster and platform settings.
+7. 20261225000700_retire_legacy_interest_flow.sql — preserve accepted historical interests as reciprocal matches and disable the old accept/decline model.
 
-Apply these migrations in timestamp order to a new Supabase project:
-1. `supabase/migrations/20261225000100_initial_schema.sql`
-2. `supabase/migrations/20261225000200_interest_rpcs.sql`
-3. `supabase/migrations/20261225000300_photo_safety_and_chat_blocking.sql`
+These are implementation migrations, not yet proven production migrations. Apply and test them on staging before any real data is used. Review SQL semantics, RLS, function grants, edge cases, concurrency and rollback strategy.
 
-Together they create:
-- profiles and private contact details
-- partner preferences and photo metadata
-- interests, shortlists and swipe skips
-- blocks and reports
-- conversations and messages
-- in-app notifications and Android device tokens
-- private photo bucket and baseline Storage policies
-- Row Level Security policies and ownership helpers
-- Transactional interest acceptance that creates a conversation
-- Photo moderation protection and blocked-conversation access restrictions
+## Core database rules
 
-The migrations are a starting baseline, not a completed production security review. Before public launch:
-1. Add and test transactional RPC functions for sending/responding to interests and creating conversations.
-2. Add a server-side discovery RPC that enforces both users' preferences and returns only an explicit allow-list of fields.
-3. Add a trusted notification function for FCM; never put FCM service credentials in the APK.
-4. Add account deletion workflow that removes Auth user, profile data, Storage objects, tokens and dependent records.
-5. Add moderation workflow for photo approval and user reports.
-6. Add rate limits, input validation, abuse controls and audit events.
-7. Run RLS tests with two unrelated accounts, two family profiles under one account, blocked accounts and accepted/unaccepted connections.
+- swipes stores one current decision per directed profile pair. It is not client-readable as a whole.
+- Users see only their own outbound decisions through get_my_swipes().
+- record_swipe() owns decision changes and mutual match lifecycle transactionally.
+- matches stores active and ended match history. At most one active match exists for a pair.
+- Each match has its own conversation. Never reactivate an old conversation after rematching.
+- Client inserts/updates/deletes on matches and conversations are revoked.
+- send_match_message() checks account ownership, active match, participant membership, blocks and restrictions.
+- Participants can read chat only while that match is active. Admin chat review is via a separate role-checked RPC with audit.
+- Discovery returns an explicit public-safe field allow-list and filters blocks, suspensions, restrictions and both users' preferences.
+- The discovery policy is deliberately seeded as not_configured; an admin must explicitly choose all, selected_communities or bhawsar_only before discovery works. Registration policy is separately configurable.
+- Private contact fields, exact DOB and private notes must never be returned by discovery.
+- No client app may hold a service-role key, database password, FCM credential or OAuth client secret.
 
-## Screen and navigation map
+## Android starter status
 
-1. Auth: welcome, email sign-in, Google sign-in, password reset.
-2. Onboarding: profile owner, profile-for relation, basic details, community, education/occupation, family, photos, preferences.
-3. Main tabs: Discover, Search, Interests, Shortlist, Messages, My Profile.
-4. Profile detail: photo gallery, public matrimonial details, send interest, shortlist, report/block.
-5. Interests: received, sent, accepted and declined.
-6. Chat: one-to-one conversations only after acceptance.
-7. Settings: profile visibility, photo visibility, contact privacy, hide profile, delete account.
+A new Gradle/Compose starter is under android/:
+- Compose entry point and bottom navigation.
+- Discovery card prototype with expandable detail.
+- Interested / Uninterested sample actions.
+- Local My decisions UI that toggles a previous choice in either direction.
+- Supabase Kotlin dependencies are declared.
 
-## Implementation phases and acceptance criteria
+**Not connected yet:** these cards and decisions use local demo state only. Auth, profile onboarding, live discovery, Supabase RPC repository, photo signed URLs, match feed, Realtime chat, FCM and account deletion are not implemented in Android yet. Matches, Chats and Profile tabs are placeholders. No build or device test has been reported.
 
-### Phase 0 — Supabase project and secrets
-- Create Supabase project in the closest suitable region.
-- Configure Google OAuth redirect URIs and email sign-in.
-- Apply the migration.
-- Store URL and publishable key in local Android configuration; never embed service-role or database credentials.
-- Confirm RLS is enabled on every exposed table.
+## Admin console status
 
-### Phase 1 — Android foundation
-- Set up Compose navigation, Material 3 theme, dependency injection and repositories.
-- Implement Supabase Auth session persistence.
-- Implement account/profile switching for family-managed profiles.
-- Acceptance: sign up, sign in, sign out and session restore work on a physical Android device.
+admin-web/README.md defines the separate admin console requirements and RPC contract. The Next.js UI, server-side session integration, hosting and admin bootstrap are still to be implemented. The first Super Admin must be provisioned securely for an existing Supabase Auth user; never expose public self-promotion to admin.
 
-### Phase 2 — Profile and photos
-- Build create/edit/preview profile.
-- Validate age is 18+ and required fields.
-- Upload compressed JPEG/WebP photos to a private bucket using profile-id folder paths.
-- Add photo visibility and moderation state.
-- Acceptance: user A cannot read or change user B's private profile fields or private photos.
+## Delivery phases
 
-### Phase 3 — Preferences, search and discovery
-- Implement partner preference editor.
-- Implement paginated search and recently joined profiles.
-- Add swipe-like interested/skip actions and avoid repeating skipped profiles.
-- Add preferred and two-way match filters.
-- Acceptance: search is server-filtered and paginated; hidden, blocked and suspended profiles are excluded.
+### Phase 0 — Connect services
+- Connect GitHub and Supabase integrations.
+- Create separate staging and production Supabase projects.
+- Create a Firebase project for FCM when push is implemented.
+- Configure Auth email provider, Google OAuth client and redirect URIs.
+- Store secrets only in environment secret stores; keep only project URL and publishable key in Android config.
 
-### Phase 4 — Interests and chat
-- Implement transactional send/respond interest operations.
-- Create a conversation only when the receiver accepts.
-- Implement message pagination and Realtime updates.
-- Acceptance: no message can be read or sent by a non-participant; declining an interest does not create a chat.
+### Phase 1 — Database hardening
+- Apply migrations in order to staging.
+- Add missing update timestamp triggers, safe owner profile update APIs, production discovery pagination/cursor design and rate limits.
+- Add Edge Functions for notifications, account deletion and expired-data cleanup.
+- Verify Storage paths, signed URL access and photo moderation.
+- Run database lint and automated RLS/authorization tests.
 
-### Phase 5 — Notifications and safety
-- In-app notification records.
-- Register FCM device tokens and send push only from a trusted function.
-- Block/report/hide flows.
-- Account export/deletion and photo cleanup.
-- Acceptance: blocking immediately removes discovery and chat access; deletion removes or schedules removal of all linked personal data.
+### Phase 2 — Android user app
+- Implement Auth and session restore.
+- Profile onboarding/editing for self and family-managed adults.
+- Partner preferences and photo upload/privacy.
+- Discover/search card and expanded details.
+- Connect record_swipe() and get_my_swipes(); test decision changes and private one-sided likes.
+- Match list and match-specific chat with Realtime.
+- Block/report/hide/delete and notifications.
 
-### Phase 6 — Pilot and release
-- Test with 20–30 consenting users before importing/onboarding 400 profiles.
-- Test RLS with multiple accounts and family profiles.
-- Test photo storage quotas, egress, Realtime and notification failures.
-- Add privacy policy, terms, community guidelines, support contact and Google Play Data safety disclosures.
-- Create signed release APK/AAB and internal testing track.
-- Do not call the app production-ready until security, privacy, backup/export and restore procedures are tested.
+### Phase 3 — Admin console
+- Secure sign-in and server-side role enforcement.
+- Profile, swipe, match, conversation, report, photo and restriction screens.
+- Case/reason prompt for chat review.
+- Audit history and admin roster.
+- Restrict support staff from chat reading and admin management.
 
-## Free-tier and budget guardrails
+### Phase 4 — Production operations
+- Configure FCM, email sender, domain, monitoring, alerting and incident response.
+- Implement account data export/deletion and Storage object cleanup.
+- Set chat retention duration and implement scheduled cleanup.
+- Set backup and tested restore process.
+- Publish privacy policy, terms, community guidelines, safety process and support contact.
 
-Supabase Free has finite database, storage and egress allowances, no automatic backups, and may pause after inactivity. Treat it as a development/closed-pilot tier, not a guaranteed always-on public service. Compress images to a target of 150–250 KB, cap photo count, paginate all feeds, and monitor usage.
+### Phase 5 — Closed pilot and release
+- Test with a small group of consenting adult users before inviting 400 profiles.
+- Test two unrelated accounts, family-managed profiles, concurrent reciprocal likes, changing decisions, unmatch/rematch, blocks, suspensions, restrictions and admin actions.
+- Test all RLS and Storage policies with distinct user accounts and admin roles.
+- Perform Android internal and closed Play testing before production rollout.
+- Do not call the service production-ready until security, privacy, backups/restore, deletion, operations and release checks pass.
 
-Keep the ₹2,000 unspent until the first working pilot is tested. Google Play registration, SMS OTP, paid hosting and production-grade backups are separate costs; do not promise these are covered by the free tier.
+## Environment and budget guardrails
 
-## Android configuration
+- Local: synthetic fixtures only.
+- Staging: test accounts and synthetic data, not production profiles.
+- Production: real users, private photos and conversations.
+- Keep Supabase Free for local development/initial closed pilot only. A public production service needs a plan with adequate uptime, backups/restore, storage, egress and Realtime capacity; verify current provider pricing and limits before choosing it.
+- ₹2,000 is a planning constraint, not a confirmed total cost. Play Console registration, domain, production hosting, backups, email and ongoing operations may be additional.
+- Compress images, cap photo count and paginate feeds. Monitor actual usage.
 
-Use local, untracked configuration for:
-- `SUPABASE_URL`
-- `SUPABASE_PUBLISHABLE_KEY`
-- Google OAuth client configuration
+## Release checklist
 
-Only the Supabase publishable/anon key belongs in the Android app. RLS is mandatory. Never ship:
-- `service_role` key
-- database password
-- FCM service-account JSON
-- OAuth client secret
-
-## Release definition
-
-The MVP is ready for a closed pilot only when all selected features work end-to-end on Android, all RLS and Storage tests pass, and the app has tested block/report/delete flows. A successful APK build alone is not a production release.
+- [ ] Staging migration and rollback review completed.
+- [ ] RLS tests cover regular user, family owner, moderator, support admin and super admin.
+- [ ] One-sided likes are not exposed or notified to the other user.
+- [ ] Mutual match is atomic; unmatch blocks chat; rematch creates a new conversation.
+- [ ] Admin chat access always records reason, actor and timestamp.
+- [ ] User restrictions are enforced server-side.
+- [ ] Photo access, account deletion and retention cleanup are tested.
+- [ ] Backups and restore have been exercised.
+- [ ] Privacy notice and user disclosure cover moderation chat access.
+- [ ] Signed Android release has passed internal/closed testing.
