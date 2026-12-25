@@ -36,6 +36,7 @@ Apply to a staging Supabase project, in order, only after review:
 6. 20261225000600_admin_operations.sql
 7. 20261225000700_retire_legacy_interest_flow.sql
 8. 20261225000800_match_reads_and_policy_hardening.sql
+9. 20261225000900_block_and_suspension_chat_safety.sql
 
 No migration has been applied to a live Supabase project in this repository workflow. Validate SQL, permissions, RLS and migration rollback on staging first.
 
