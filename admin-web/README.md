@@ -19,4 +19,4 @@ Use Supabase Auth for sign-in. Every admin route must check the signed-in user a
 Chat content is personal data. The UI must require a reason/case reference before opening a conversation. The backend independently enforces moderator role, validates the reason and records every read to \`admin_audit_logs\`. Support Admin cannot read chats.
 
 ## Delivery state
-This folder currently contains the implementation contract only. The actual Next.js interface and server-side Supabase session integration remain to be built after a Supabase project is connected.
+A Next.js 16.5.3 / React 19.3.1 admin UI shell now exists in app/. It includes navigation, an overview, safety controls, restriction layout and a reason-entry screen for chat review. It is a UI prototype only: no real records are shown, no admin is authenticated, and no mutation or chat read is submitted. Complete server-side Supabase session handling and role-checked RPC integration before deployment.
