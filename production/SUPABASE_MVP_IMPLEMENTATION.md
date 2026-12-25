@@ -44,9 +44,12 @@ Private contact details and exact date of birth are kept in `profile_private`, s
 
 ## Database migration
 
-Apply `supabase/migrations/20261225000100_initial_schema.sql` to a new Supabase project.
+Apply these migrations in timestamp order to a new Supabase project:
+1. `supabase/migrations/20261225000100_initial_schema.sql`
+2. `supabase/migrations/20261225000200_interest_rpcs.sql`
+3. `supabase/migrations/20261225000300_photo_safety_and_chat_blocking.sql`
 
-The migration creates:
+Together they create:
 - profiles and private contact details
 - partner preferences and photo metadata
 - interests, shortlists and swipe skips
@@ -55,8 +58,10 @@ The migration creates:
 - in-app notifications and Android device tokens
 - private photo bucket and baseline Storage policies
 - Row Level Security policies and ownership helpers
+- Transactional interest acceptance that creates a conversation
+- Photo moderation protection and blocked-conversation access restrictions
 
-The migration is a starting baseline, not a completed production security review. Before public launch:
+The migrations are a starting baseline, not a completed production security review. Before public launch:
 1. Add and test transactional RPC functions for sending/responding to interests and creating conversations.
 2. Add a server-side discovery RPC that enforces both users' preferences and returns only an explicit allow-list of fields.
 3. Add a trusted notification function for FCM; never put FCM service credentials in the APK.
