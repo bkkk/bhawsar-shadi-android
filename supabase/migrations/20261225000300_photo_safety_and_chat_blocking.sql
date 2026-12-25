@@ -51,3 +51,26 @@ using (
       )
   )
 );
+
+-- App users cannot self-assign a verified badge.
+create or replace function public.protect_profile_verification()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then
+      new.is_verified := false;
+    elsif new.is_verified is distinct from old.is_verified then
+      raise exception 'Verification status can only be changed by an administrator';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_verification on public.profiles;
+create trigger protect_profile_verification
+before insert or update on public.profiles
+for each row execute function public.protect_profile_verification();
