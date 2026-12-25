@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProfileVisibility {
+  PRIVATE
+  MEMBERS
+  PUBLIC
+}
+
+enum InterestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  cognitoSub  String   @unique
+  phoneLast4  String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  profile     Profile?
+  sent        Interest[] @relation("InterestSender")
+  received    Interest[] @relation("InterestReceiver")
+  photos      ProfilePhoto[]
+  devices     DeviceToken[]
+  @@index([status, createdAt])
+}
+
+model Profile {
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String @unique @db.Uuid
+  displayName    String
+  dateOfBirth    DateTime?
+  gender         String?
+  heightCm       Int?
+  city           String?
+  state          String?
+  education      String?
+  occupation     String?
+  about           String? @db.VarChar(2000)
+  visibility     ProfileVisibility @default(MEMBERS)
+  isVerified     Boolean @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos         ProfilePhoto[]
+  @@index([city, state, gender])
+  @@index([heightCm, education])
+}
+
+model ProfilePhoto {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @db.Uuid
+  profileId   String @db.Uuid
+  objectKey   String @unique
+  approved    Boolean @default(false)
+  sortOrder   Int @default(0)
+  createdAt   DateTime @default(now())
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile     Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, approved, sortOrder])
+}
+
+model PartnerPreference {
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String @unique @db.Uuid
+  minAge         Int?
+  maxAge         Int?
+  minHeightCm    Int?
+  maxHeightCm    Int?
+  preferredCities String[]
+  education      String[]
+  updatedAt      DateTime @updatedAt
+}
+
+model Interest {
+  id          String @id @default(uuid()) @db.Uuid
+  senderId    String @db.Uuid
+  receiverId  String @db.Uuid
+  status      InterestStatus @default(PENDING)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sender      User @relation("InterestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User @relation("InterestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status, createdAt])
+  @@index([senderId, status, createdAt])
+}
+
+model Shortlist {
+  id          String @id @default(uuid()) @db.Uuid
+  ownerId     String @db.Uuid
+  profileId   String @db.Uuid
+  createdAt   DateTime @default(now())
+  @@unique([ownerId, profileId])
+  @@index([ownerId, createdAt])
+}
+
+model DeviceToken {
+  id          String @id @default(uuid()) @db.Uuid
+  userId      String @db.Uuid
+  token       String @unique
+  platform    String @default("ANDROID")
+  createdAt   DateTime @default(now())
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model UserBlock {
+  id          String @id @default(uuid()) @db.Uuid
+  blockerId   String @db.Uuid
+  blockedId   String @db.Uuid
+  createdAt   DateTime @default(now())
+  @@unique([blockerId, blockedId])
+}
+
+model UserReport {
+  id          String @id @default(uuid()) @db.Uuid
+  reporterId  String @db.Uuid
+  reportedId  String @db.Uuid
+  reason      String
+  details     String? @db.VarChar(2000)
+  status      String @default("OPEN")
+  createdAt   DateTime @default(now())
+  @@index([status, createdAt])
+}
