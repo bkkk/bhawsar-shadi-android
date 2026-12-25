@@ -1,0 +1,30 @@
+name: Production backend CI
+
+on:
+  push:
+    paths:
+      - "production/backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "production/backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: production/backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bhawsar_shadi?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production/backend/package.json
+      - run: npm install
+      - run: npx prisma validate
+      - run: npm run build
