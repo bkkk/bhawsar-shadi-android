@@ -55,6 +55,9 @@ Apply SQL in timestamp order to a disposable staging project first:
 5. 20261225000500_safe_discovery_and_profile_apis.sql — safe profile/discovery RPCs, two-way preference filtering and owner-only decision retrieval.
 6. 20261225000600_admin_operations.sql — admin conversation/report management, admin roster and platform settings.
 7. 20261225000700_retire_legacy_interest_flow.sql — preserve accepted historical interests as reciprocal matches and disable the old accept/decline model.
+8. 20261225000800_match_reads_and_policy_hardening.sql — participant-only match reads, owner-safe profile/photo access and the user's match-list RPC.
+
+Migration 008 also grants narrowly scoped SELECT privileges only where participant/owner RLS policies permit access; discovery and private decisions remain behind allow-list RPCs.
 
 These are implementation migrations, not yet proven production migrations. Apply and test them on staging before any real data is used. Review SQL semantics, RLS, function grants, edge cases, concurrency and rollback strategy.
 
