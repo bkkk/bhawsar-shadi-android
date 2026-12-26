@@ -39,7 +39,7 @@ private data class CreateMyProfileParams(
 
 @Composable
 internal fun ProfileSetupScreen(
-    onCreated: () -> Unit,
+    onCreated: (String) -> Unit,
     onSignOut: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -93,7 +93,7 @@ internal fun ProfileSetupScreen(
                         val parsedHeight = height.toIntOrNull()
                         require(parsedHeight == null || parsedHeight in 120..230) { "Enter a height between 120 and 230 cm." }
                         require(displayName.trim().length >= 2) { "Enter your full name." }
-                        SupabaseClientProvider.client.rpcWithParams(
+                        val newProfileId = SupabaseClientProvider.client.rpcWithParams(
                             "create_my_profile",
                             CreateMyProfileParams(
                                 displayName = displayName.trim(),
@@ -105,9 +105,9 @@ internal fun ProfileSetupScreen(
                                 state = state.trim().ifBlank { null },
                                 profileFor = profileFor
                             )
-                        )
+                        ).decodeAs<String>()
                         message = "Profile submitted for review."
-                        onCreated()
+                        onCreated(newProfileId)
                     } catch (error: Exception) {
                         message = error.message ?: "Could not create profile."
                     } finally {
