@@ -25,4 +25,4 @@ Add `bhawsarshadi://login-callback` to Supabase Auth > URL Configuration > Redir
 The app creates draft profiles. A Super Admin must be bootstrapped for the first administrator and approve a profile before discovery. The discovery policy is intentionally left as `not_configured` until the product owner selects the community access rule.
 
 ## Build
-GitHub Actions builds a debug APK on pushes affecting `android/`. It uses placeholder Supabase build values solely so compilation does not require committing credentials. The APK is a debug artifact, not a Play Store signed release.
+GitHub Actions builds a debug APK on pushes affecting `android/` and compiles it with the connected project's URL and publishable key. The publishable key is intended for client apps; never put a service-role or secret key in this file. The uploaded APK is a debug artifact, not a Play Store-signed release. Check the latest successful run at https://github.com/bkkk/bhawsar-shadi-android/actions.
