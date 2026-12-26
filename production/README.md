@@ -17,10 +17,10 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Sixteen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+Seventeen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
 
 ## Repository areas
-- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. GitHub Actions run 51902632752 passed and uploaded a debug APK artifact (expires 9 January 2027); the newer partner-preferences build is running validation. Device testing and a signed release are still pending.
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. GitHub Actions run 51906150330 passed and uploaded the Partner Preferences debug APK artifact (expires 9 January 2027). Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
 - `supabase/migrations/` — all fourteen migrations applied to the connected project.
 - `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
