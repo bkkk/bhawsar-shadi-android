@@ -75,3 +75,35 @@ Never record secrets, passwords, OAuth client secrets, private keys, service-rol
 - Owner shared screenshots showing Google Cloud project selector `Bhawsar Shadi` and message “Google Cloud access blocked” requiring 2-Step Verification (MFA).
 - Guidance: enable 2-Step Verification on the same Google account, allow a few minutes for propagation, refresh Cloud Console.
 - This is an account access requirement; OAuth credentials and Supabase Google provider setup remain pending.
+
+
+## 26 December 2026 — Admin console is live; push provider decision
+
+### Vercel completion
+- Production deployment `dpl_Hh9iwNvzS7oF39BYGKT3SiJXNghC` reached `READY`.
+- Stable production URL: https://bhawsar-shadi-admin.vercel.app
+- Live fetch returned HTTP 200 and the expected administrator sign-in form.
+- Production env vars confirmed present: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; no service-role key.
+- Changed Vercel SSO protection to **Preview only** so invited Supabase administrators can reach production login without joining the Vercel team. Preview deployments remain protected. Application access continues to be checked through Supabase authentication and `has_admin_role`.
+- Owner must test sign-in with the existing Super Admin account. Deployment readiness does not itself prove authentication works.
+
+### Google OAuth state
+- Owner screenshots confirm Google Cloud project `Bhawsar Shadi`, project ID `bhawsar-shadi`, project number `327834788670`.
+- Google Auth Platform OAuth branding configured; External audience/Testing mode shown.
+- Web application OAuth client `Bhawsar Shadi Supabase OAuth` created with Supabase callback URI.
+- Owner explicitly instructed us to keep the existing client unchanged. No client secret or credential JSON value has been written into GitHub docs, Vercel variables, or this workflow.
+- Remaining manual Supabase tasks: enable Google provider using the existing Web client ID/secret, add `bhawsarshadi://login-callback` as an Additional Redirect URL, and test on Android APK. Add the owner's Google account to OAuth Test users while app remains in Testing.
+
+### Notification provider investigation
+- Looked for OneSignal and Pushwoosh ChatGPT plugins; none were available in the plugin directory results.
+- Official OneSignal Android setup requires both an FCM service-account private key and Android Firebase config file. AWS SNS Android push setup also requires FCM credentials.
+- Decision: do not add another notification vendor. Keep native Firebase Cloud Messaging as the Android transport and complete Firebase configuration manually in Firebase Console. Installing the Firebase ChatGPT plugin is optional and not a project prerequisite.
+- Google Cloud project has been created; Firebase app registration, `google-services.json`, service-account credentials, Android client integration and server-side sender remain pending.
+- Live aggregate counts checked: 1 Auth account, 1 active admin, 0 profiles, 0 matches, 0 messages, 0 device tokens.
+
+### Remaining acceptance tasks
+- Owner: enable Google provider in Supabase and add Android and Vercel redirect URLs.
+- Owner: sign into the production admin console with the existing Super Admin account.
+- Owner: register the Android app in Firebase Console and obtain the FCM configuration files/credentials.
+- Engineering: implement FCM token lifecycle + trusted server sender only after credentials are supplied through the appropriate secure consoles.
+- Engineering/owner: two-account security tests, staging, retention policy, privacy/legal approval and signed release remain outstanding.
