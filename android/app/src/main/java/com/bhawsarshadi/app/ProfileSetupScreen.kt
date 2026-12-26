@@ -1,0 +1,115 @@
+package com.bhawsarshadi.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+private data class CreateMyProfileParams(
+    @SerialName("p_display_name") val displayName: String,
+    @SerialName("p_gender") val gender: String,
+    @SerialName("p_age") val age: Int,
+    @SerialName("p_height_cm") val heightCm: Int?,
+    @SerialName("p_community") val community: String,
+    @SerialName("p_city") val city: String?,
+    @SerialName("p_state") val state: String?,
+    @SerialName("p_profile_for") val profileFor: String
+)
+
+@Composable
+internal fun ProfileSetupScreen(
+    onCreated: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var displayName by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("woman") }
+    var genderMenu by remember { mutableStateOf(false) }
+    var age by remember { mutableStateOf("") }
+    var height by remember { mutableStateOf("") }
+    var community by remember { mutableStateOf("Bhawsar") }
+    var city by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf("Maharashtra") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Create an adult profile. It will remain in draft until an administrator reviews it.") }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Create your matrimonial profile", style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") }, singleLine = true)
+        Column {
+            TextButton(onClick = { genderMenu = true }) { Text("Gender: $gender") }
+            DropdownMenu(expanded = genderMenu, onDismissRequest = { genderMenu = false }) {
+                listOf("woman", "man", "non_binary", "prefer_not_to_say").forEach { value ->
+                    DropdownMenuItem(text = { Text(value) }, onClick = { gender = value; genderMenu = false })
+                }
+            }
+        }
+        OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Age (18+)") }, singleLine = true)
+        OutlinedTextField(height, { height = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Height in cm (optional)") }, singleLine = true)
+        OutlinedTextField(community, { community = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Community") }, singleLine = true)
+        OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City") }, singleLine = true)
+        OutlinedTextField(state, { state = it }, modifier = Modifier.fillMaxWidth(), label = { Text("State") }, singleLine = true)
+        Button(
+            onClick = {
+                scope.launch {
+                    busy = true
+                    try {
+                        val parsedAge = age.toInt()
+                        require(parsedAge in 18..100) { "Profiles are for adults aged 18 to 100." }
+                        val parsedHeight = height.toIntOrNull()
+                        require(parsedHeight == null || parsedHeight in 120..230) { "Enter a height between 120 and 230 cm." }
+                        require(displayName.trim().length >= 2) { "Enter your full name." }
+                        SupabaseClientProvider.client.postgrest.rpc(
+                            "create_my_profile",
+                            CreateMyProfileParams(
+                                displayName = displayName.trim(),
+                                gender = gender,
+                                age = parsedAge,
+                                heightCm = parsedHeight,
+                                community = community.trim().ifBlank { "Bhawsar" },
+                                city = city.trim().ifBlank { null },
+                                state = state.trim().ifBlank { null },
+                                profileFor = "self"
+                            )
+                        )
+                        message = "Profile submitted for review."
+                        onCreated()
+                    } catch (error: Exception) {
+                        message = error.message ?: "Could not create profile."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            enabled = !busy && displayName.trim().length >= 2 && age.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (busy) "Saving…" else "Submit profile")
+        }
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onSignOut) { Text("Sign out") }
+    }
+}
