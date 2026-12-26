@@ -105,7 +105,7 @@ The initial Supabase project has been created in the Mumbai region:
 The Android source in `android/` now includes:
 - Supabase Kotlin client with PKCE setup and Android callback handling.
 - Email/password sign-up and sign-in; Google OAuth code path (provider setup remains outstanding).
-- Adult profile creation for self or family-managed profiles using `create_my_profile`; profiles remain draft for moderation.
+- Adult profile creation for self or family-managed profiles using `create_my_profile`; one account can switch among managed profiles and add more family profiles; all new profiles remain draft for moderation.
 - Live discovery and private Interested/Uninterested decisions through database RPCs.
 - Decision history with reversible choices, active mutual-match list and chat screens.
 - Partner Preferences editor for minimum/maximum age and height plus preferred genders, saved through an owner-checked RPC; discovery already applies two-way compatibility.
@@ -113,10 +113,10 @@ The Android source in `android/` now includes:
 - Photo manager for compressed JPEG upload to private Storage, at most five photos, pending moderation display, per-photo privacy and approved-primary selection. Discovery uses expiring signed URLs for approved primary photos.
 - Report and Block actions directly from discovery; database policies verify reporter/blocker ownership and blocking ends active matches.
 - Owner-controlled reversible hide-from-discovery toggle; hidden profiles are filtered server-side.
-- Realtime publication is enabled for messages/matches/conversations; chat subscriptions compile in CI; physical-device delivery tests remain outstanding.
-- No service-role key or database password is placed in the client.
+- Realtime publication is enabled for messages/matches/conversations; conversation message subscriptions compile in CI; physical-device delivery tests remain outstanding.
+- Typed account-deletion action invokes the JWT-protected Edge Function for active, draft and pre-profile accounts; the server refuses admin self-deletion, deletes Auth/cascading DB data and attempts private photo cleanup. No live user deletion test has been run.\n- Draft Privacy Policy, Terms of Use and Community Guidelines are in production/ for owner/legal review.\n- No service-role key or database password is placed in the client.
 
-**Not complete:** push notifications, device acceptance tests, account-deletion test on a real test account and production privacy/legal review. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
+**Not complete:** push notifications, device acceptance tests, account-deletion test on a real test account and production privacy/legal review. CI compile/package success does not mean device testing or Play Store signing is complete.
 
 ## Admin console status
 
@@ -158,10 +158,10 @@ The first Super Admin must be bootstrapped manually for a real, existing Auth us
 
 ### Phase 4 — Production operations
 - Configure FCM, email sender, domain, monitoring, alerting and incident response.
-- Implement account data export/deletion and Storage object cleanup.
+- Complete account data export and test deployed account deletion plus Storage object cleanup.
 - Set chat retention duration and implement scheduled cleanup.
 - Set backup and tested restore process.
-- Publish privacy policy, terms, community guidelines, safety process and support contact.
+- Complete and publish the Privacy Policy, Terms, Community Guidelines, safety process and support contact after legal review.
 
 ### Phase 5 — Closed pilot and release
 - Test with a small group of consenting adult users before inviting 400 profiles.
