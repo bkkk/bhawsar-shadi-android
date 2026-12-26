@@ -17,7 +17,7 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Twenty migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+Twenty-two migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
 
 ## Repository areas
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android build run 51906738318 passed with the Profile Editor and Report/Block actions. The photo-manager build is currently validating. Device testing and a signed release are still pending.
@@ -34,6 +34,8 @@ Twenty migration entries are applied (migration 019 was safely re-applied idempo
 - Added migration 019 for owner-bound photo metadata and visibility controls, plus migration 020 for strict JPEG path validation and serialized photo-count enforcement.
 - Added Android photo upload/management with compression, a five-photo cap, moderation status, visibility selection and signed private previews; discovery displays approved primary photos.
 - Added Report and Block actions to discovery.
+- Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime. App-side live chat refresh is under CI validation.
+- Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
 
 ## Product and security rules
 - One-sided Interested decisions remain private.
@@ -53,6 +55,6 @@ Twenty migration entries are applied (migration 019 was safely re-applied idempo
 6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
 ## Remaining release work
-Hide-profile and delete-account UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
+Delete-account UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
