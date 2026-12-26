@@ -68,6 +68,8 @@ Migrations originally authored in the repository and follow-on hardening migrati
 18. 20261226001800_owner_profile_edit_rpc.sql — owner-bound profile edit API that does not expose moderation, verification, ownership or community controls.
 19. 20261226001900_secure_photo_registration_and_settings.sql — remove direct profile-photo metadata insert/update and add owner-checked registration, visibility and approved-primary APIs.
 20. 20261226002000_harden_photo_path_and_limit_concurrency.sql — tighten JPEG path validation and lock the owner profile while enforcing the five-photo limit. Migration 019 was applied idempotently twice; its functions and grants were replaced with the same definition.
+21. 20261226002100_enable_private_chat_realtime.sql — publish messages, matches and conversations only; existing SELECT RLS controls Realtime delivery.
+22. 20261226002200_owner_discovery_visibility_and_profile_update_lockdown.sql — add a reversible owner hide flag, filter hidden profiles from discovery, expose an owner-bound setter and revoke direct client UPDATE on profiles.
 
 Migration 008 grants narrow reads only where owner/participant RLS permits access; discovery and private decisions remain behind allow-list RPCs.
 
@@ -92,8 +94,8 @@ The migrations are applied to a currently empty project, but this is not a produ
 
 The initial Supabase project has been created in the Mumbai region:
 - Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
-- Twenty migration entries are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
-- The private `profile-photos` Storage bucket exists (3 MB cap; JPEG, PNG and WebP accepted). Owner-folder Storage policies and private signed URLs protect images. Photo metadata changes go through owner-checked RPCs; users cannot set moderator status or verification.
+- Twenty-two migration entries are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- The private `profile-photos` Storage bucket exists (3 MB cap; JPEG, PNG and WebP accepted). Owner-folder Storage policies and private signed URLs protect images. Photo metadata changes go through owner-checked RPCs; users cannot set moderator status or verification. Migration 022 also revokes direct client UPDATE on profiles; validated owner changes use `update_my_profile()` and the owner hide toggle RPC.
 - Migration 015 removed authenticated/anon TRUNCATE, REFERENCES and TRIGGER table privileges and tightened default grants for future objects created by the `postgres` migration role. The provider-controlled `supabase_admin` default ACL was not changed. Migration 017 cleared the three Auth RLS initplan performance warnings.
 - Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
 - Registration and discovery policies are now `bhawsar_only`. Public profile creation is limited to Bhawsar community profiles; discovery is restricted to Bhawsar profiles and still applies each user's mutual preference filters.
@@ -110,6 +112,8 @@ The Android source in `android/` now includes:
 - Profile Editor for basic details, location, education, occupation, income range, about and family summary. An owner-checked RPC cannot update community, owner, approval or verification fields.
 - Photo manager for compressed JPEG upload to private Storage, at most five photos, pending moderation display, per-photo privacy and approved-primary selection. Discovery uses expiring signed URLs for approved primary photos.
 - Report and Block actions directly from discovery; database policies verify reporter/blocker ownership and blocking ends active matches.
+- Owner-controlled reversible hide-from-discovery toggle; hidden profiles are filtered server-side.
+- Realtime publication is enabled for messages/matches/conversations; chat subscriptions are being validated in the current Android build.
 - No service-role key or database password is placed in the client.
 
 **Not complete:** hide-profile/delete-account UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
