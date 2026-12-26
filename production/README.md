@@ -5,8 +5,8 @@
 - Authentication: Supabase Auth (email/password; Google OAuth setup pending)
 - Database/API: Supabase PostgreSQL, RLS and transactional RPCs
 - Photos: private Supabase Storage bucket
-- Chat: active-mutual-match-only database authorization; Realtime subscription still pending
-- Server operations: Supabase Edge Functions (not yet deployed)
+- Chat: active-mutual-match-only database authorization; Realtime subscription enabled
+- Server operations: Supabase Edge Functions (authenticated account deletion deployed; push/retention functions pending)
 - Push: Firebase Cloud Messaging (not yet connected)
 - Admin: separate Next.js web console
 - Source/CI: GitHub and GitHub Actions
@@ -34,7 +34,8 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 - Added migration 019 for owner-bound photo metadata and visibility controls, plus migration 020 for strict JPEG path validation and serialized photo-count enforcement.
 - Added Android photo upload/management with compression, a five-photo cap, moderation status, visibility selection and signed private previews; discovery displays approved primary photos.
 - Added Report and Block actions to discovery.
-- Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime. App-side live chat refresh is under CI validation.
+- Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime; app-side chat subscription compiles in CI.
+- Deployed authenticated `delete-account` Edge Function and added the Android `DELETE` confirmation flow; the flow still needs testing with a real test account.
 - Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
 
 ## Product and security rules
@@ -55,6 +56,6 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
 ## Remaining release work
-Delete-account UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
+FCM, retention jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety review, real-account deletion test and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
