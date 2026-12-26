@@ -105,7 +105,7 @@ The initial Supabase project has been created in the Mumbai region:
 The Android source in `android/` now includes:
 - Supabase Kotlin client with PKCE setup and Android callback handling.
 - Email/password sign-up and sign-in; Google OAuth code path (provider setup remains outstanding).
-- Adult profile creation for self or family-managed profiles using `create_my_profile`; one account can switch among managed profiles and add more family profiles; all new profiles remain draft for moderation.
+- Adult profile creation for self or family-managed profiles using `create_my_profile`; one account can switch among managed profiles and add more family profiles; the RPC returns `profile_for`; all new profiles remain draft for moderation.
 - Live discovery and private Interested/Uninterested decisions through database RPCs.
 - Decision history with reversible choices, active mutual-match list and chat screens.
 - Partner Preferences editor for minimum/maximum age and height plus preferred genders, saved through an owner-checked RPC; discovery already applies two-way compatibility.
