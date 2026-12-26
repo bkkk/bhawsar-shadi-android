@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -45,6 +50,20 @@ private data class RecordSwipeParams(
 )
 
 @Serializable
+private data class CreateBlockRow(
+    @SerialName("blocker_profile_id") val blockerProfileId: String,
+    @SerialName("blocked_profile_id") val blockedProfileId: String
+)
+
+@Serializable
+private data class CreateReportRow(
+    @SerialName("reporter_profile_id") val reporterProfileId: String,
+    @SerialName("reported_profile_id") val reportedProfileId: String,
+    val reason: String,
+    val details: String?
+)
+
+@Serializable
 private data class DiscoverProfile(
     @SerialName("profile_id") val profileId: String,
     @SerialName("display_name") val displayName: String,
@@ -79,6 +98,11 @@ internal fun LiveDiscoverScreen(profileId: String) {
     var index by remember(profileId) { mutableStateOf(0) }
     var message by remember(profileId) { mutableStateOf("Loading profiles…") }
     var busy by remember { mutableStateOf(false) }
+    var blockDialog by remember { mutableStateOf(false) }
+    var reportDialog by remember { mutableStateOf(false) }
+    var reportReasonMenu by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("other") }
+    var reportDetails by remember { mutableStateOf("") }
 
     suspend fun loadProfiles() {
         try {
@@ -173,6 +197,123 @@ internal fun LiveDiscoverScreen(profileId: String) {
                         }
                     }
                 ) { Text("Interested") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    enabled = !busy,
+                    onClick = { reportDialog = true }
+                ) { Text("Report") }
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    enabled = !busy,
+                    onClick = { blockDialog = true }
+                ) { Text("Block") }
+            }
+            if (blockDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!busy) blockDialog = false },
+                    title = { Text("Block ${profile.displayName}?") },
+                    text = { Text("This profile will be excluded from your discovery. Any active match between you will end and chat access will stop.") },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    try {
+                                        SupabaseClientProvider.client.postgrest["blocks"].insert(
+                                            CreateBlockRow(profileId, profile.profileId)
+                                        )
+                                        blockDialog = false
+                                        message = "Profile blocked. Any active match has ended."
+                                        loadProfiles()
+                                    } catch (error: Exception) {
+                                        message = error.message ?: "Could not block this profile."
+                                    } finally { busy = false }
+                                }
+                            }
+                        ) { Text(if (busy) "Blocking…" else "Block profile") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { blockDialog = false }, enabled = !busy) { Text("Cancel") }
+                    }
+                )
+            }
+            if (reportDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!busy) reportDialog = false },
+                    title = { Text("Report ${profile.displayName}") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Choose the closest reason. Reports are sent to moderators.")
+                            TextButton(onClick = { reportReasonMenu = true }) {
+                                Text("Reason: " + when (reportReason) {
+                                    "fake_profile" -> "Fake profile"
+                                    "harassment" -> "Harassment"
+                                    "inappropriate_photo" -> "Inappropriate photo"
+                                    "spam" -> "Spam"
+                                    "fraud" -> "Fraud"
+                                    else -> "Other"
+                                })
+                            }
+                            DropdownMenu(
+                                expanded = reportReasonMenu,
+                                onDismissRequest = { reportReasonMenu = false }
+                            ) {
+                                listOf(
+                                    "fake_profile" to "Fake profile",
+                                    "harassment" to "Harassment",
+                                    "inappropriate_photo" to "Inappropriate photo",
+                                    "spam" to "Spam",
+                                    "fraud" to "Fraud",
+                                    "other" to "Other"
+                                ).forEach { (value, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = { reportReason = value; reportReasonMenu = false }
+                                    )
+                                }
+                            }
+                            OutlinedTextField(
+                                value = reportDetails,
+                                onValueChange = { reportDetails = it.take(2000) },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Details (optional)") },
+                                maxLines = 4
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    try {
+                                        SupabaseClientProvider.client.postgrest["reports"].insert(
+                                            CreateReportRow(
+                                                profileId,
+                                                profile.profileId,
+                                                reportReason,
+                                                reportDetails.trim().takeIf { it.isNotEmpty() }
+                                            )
+                                        )
+                                        reportDialog = false
+                                        reportDetails = ""
+                                        reportReason = "other"
+                                        message = "Report submitted to moderators."
+                                    } catch (error: Exception) {
+                                        message = error.message ?: "Could not submit report."
+                                    } finally { busy = false }
+                                }
+                            }
+                        ) { Text(if (busy) "Submitting…" else "Submit report") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { reportDialog = false }, enabled = !busy) { Text("Cancel") }
+                    }
+                )
             }
         }
         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
