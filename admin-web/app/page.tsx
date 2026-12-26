@@ -1,173 +1,396 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
+type Row = Record<string, unknown>;
+type Role = "super_admin" | "moderator" | "support_admin";
 const sections = [
-  { id: "overview", label: "Overview", icon: "▦" },
-  { id: "profiles", label: "Profiles", icon: "♙" },
-  { id: "swipes", label: "Swipe decisions", icon: "♡" },
-  { id: "matches", label: "Matches", icon: "✦" },
-  { id: "chats", label: "Conversations", icon: "☷" },
-  { id: "reports", label: "Reports", icon: "⚑" },
-  { id: "photos", label: "Photo review", icon: "▧" },
-  { id: "limits", label: "Restrictions", icon: "⊘" },
-  { id: "admins", label: "Admin users", icon: "♧" },
-  { id: "audit", label: "Audit log", icon: "≡" },
-  { id: "settings", label: "Platform settings", icon: "⚙" },
+  { id: "overview", label: "Overview" },
+  { id: "profiles", label: "Profiles" },
+  { id: "swipes", label: "Swipe decisions" },
+  { id: "matches", label: "Matches" },
+  { id: "chats", label: "Chat review" },
+  { id: "reports", label: "Reports" },
+  { id: "photos", label: "Photo review" },
+  { id: "limits", label: "Restrictions" },
+  { id: "admins", label: "Admin users" },
+  { id: "audit", label: "Audit log" },
+  { id: "settings", label: "Platform settings" },
 ] as const;
-
 type SectionId = (typeof sections)[number]["id"];
-
-const descriptions: Record<SectionId, string> = {
-  overview: "Review platform health and moderation workload.",
-  profiles: "Find profiles and manage verification, visibility and account status.",
-  swipes: "Review current private decisions for moderation purposes.",
-  matches: "Inspect mutual matches and ended-match history.",
-  chats: "Review conversations with a documented moderation reason.",
-  reports: "Investigate profile reports and record outcomes.",
-  photos: "Approve or reject profile photos before they are discoverable.",
-  limits: "Set profile-level discovery, like, chat and usage limits.",
-  admins: "Manage Super Admin, Moderator and Support Admin access.",
-  audit: "Review privileged reads and moderation actions.",
-  settings: "Configure registration, community discovery and retention policies.",
-};
+const roles: Role[] = ["super_admin", "moderator", "support_admin"];
+const asRows = (data: unknown): Row[] => Array.isArray(data) ? data as Row[] : [];
+const str = (value: unknown) => value == null ? "" : String(value);
+const json = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value, null, 2);
 
 export default function AdminHome() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabase = useMemo<SupabaseClient | null>(
+    () => url && key ? createClient(url, key) : null,
+    [url, key]
+  );
+
   const [active, setActive] = useState<SectionId>("overview");
-  const [reason, setReason] = useState("");
-  const [chatGate, setChatGate] = useState(false);
-  const current = sections.find((section) => section.id === active)!;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [role, setRole] = useState<Role | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [reason, setReason] = useState("Admin workspace review");
+  const [search, setSearch] = useState("");
+  const [profileId, setProfileId] = useState("");
+  const [reportId, setReportId] = useState("");
+  const [photoId, setPhotoId] = useState("");
+  const [conversationId, setConversationId] = useState("");
+  const [chatMessages, setChatMessages] = useState<Row[]>([]);
+  const [newAdminId, setNewAdminId] = useState("");
+  const [newAdminRole, setNewAdminRole] = useState<Role>("moderator");
+  const [settingKey, setSettingKey] = useState("discovery_policy");
+  const [settingJson, setSettingJson] = useState('{"mode":"bhawsar_only"}');
+  const [status, setStatus] = useState("active");
+  const [restriction, setRestriction] = useState({
+    canDiscover: true, canLike: true, canChat: true,
+    swipeLimit: 100, messageLimit: 100, matchLimit: 100
+  });
+
+  async function checkSession(client: SupabaseClient) {
+    const { data: sessionData } = await client.auth.getSession();
+    const session = sessionData.session;
+    if (!session) { setSignedIn(false); setRole(null); setUserEmail(""); return; }
+    const { data, error: roleError } = await client.rpc("has_admin_role", {
+      p_roles: roles
+    });
+    if (roleError || data !== true) {
+      await client.auth.signOut();
+      setSignedIn(false);
+      setRole(null);
+      setError(roleError?.message || "This account does not have an active administrator role.");
+      return;
+    }
+    let resolved: Role | null = null;
+    for (const candidate of roles) {
+      const result = await client.rpc("has_admin_role", { p_roles: [candidate] });
+      if (!result.error && result.data === true) { resolved = candidate; break; }
+    }
+    if (!resolved) {
+      await client.auth.signOut();
+      setError("Could not verify an active admin role.");
+      return;
+    }
+    setRole(resolved);
+    setUserEmail(session.user.email || "");
+    setSignedIn(true);
+    setError("");
+  }
+
+  useEffect(() => {
+    if (!supabase) return;
+    void checkSession(supabase);
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) { setSignedIn(false); setRole(null); setUserEmail(""); }
+    });
+    return () => data.subscription.unsubscribe();
+    // The Supabase client is stable for this page lifecycle.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase]);
+
+  async function signIn() {
+    if (!supabase) return;
+    setBusy(true); setError("");
+    try {
+      const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (result.error) throw result.error;
+      await checkSession(supabase);
+    } catch (e) { setError(e instanceof Error ? e.message : "Sign-in failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSignedIn(false); setRole(null); setRows([]); setChatMessages([]);
+  }
+
+  async function callRows(name: string, args: Row) {
+    if (!supabase) return;
+    if (reason.trim().length < 5) throw new Error("Enter a moderation reason of at least 5 characters.");
+    const { data, error: rpcError } = await supabase.rpc(name, { ...args, p_reason: reason.trim() });
+    if (rpcError) throw rpcError;
+    setRows(asRows(data));
+  }
+
+  async function loadSection(section: SectionId = active) {
+    if (!supabase || !signedIn) return;
+    setBusy(true); setError(""); setChatMessages([]);
+    try {
+      switch (section) {
+        case "overview": {
+          const [p, m, r] = await Promise.all([
+            supabase.rpc("admin_list_profiles", { p_reason: reason, p_limit: 200, p_offset: 0 }),
+            supabase.rpc("admin_list_matches", { p_reason: reason, p_limit: 200, p_offset: 0 }),
+            role === "support_admin" ? Promise.resolve({ data: [], error: null }) :
+              supabase.rpc("admin_list_reports", { p_reason: reason, p_status: "open", p_limit: 200, p_offset: 0 })
+          ]);
+          if (p.error) throw p.error; if (m.error) throw m.error; if (r.error) throw r.error;
+          setRows([{ total_profiles: asRows(p.data).length, matches_in_sample: asRows(m.data).length, open_reports_in_sample: asRows(r.data).length }]);
+          break;
+        }
+        case "profiles":
+          await callRows("admin_list_profiles", { p_status: null, p_search: search || null, p_limit: 100, p_offset: 0 }); break;
+        case "swipes":
+          if (role === "support_admin") throw new Error("Swipe inspection is restricted to Moderator and Super Admin.");
+          await callRows("admin_list_swipes", { p_decision: null, p_limit: 100, p_offset: 0 }); break;
+        case "matches":
+          await callRows("admin_list_matches", { p_status: null, p_limit: 100, p_offset: 0 }); break;
+        case "chats":
+          if (role === "support_admin") throw new Error("Support Admin cannot read conversation content.");
+          if (!conversationId.trim()) { setRows([]); break; }
+          await readChat(); break;
+        case "reports":
+          if (role === "support_admin") throw new Error("Report review is restricted to Moderator and Super Admin.");
+          await callRows("admin_list_reports", { p_status: "open", p_limit: 100, p_offset: 0 }); break;
+        case "photos":
+          if (role === "support_admin") throw new Error("Photo review is restricted to Moderator and Super Admin.");
+          await callRows("admin_list_pending_photos", { p_limit: 100, p_offset: 0 }); break;
+        case "admins":
+          if (role !== "super_admin") throw new Error("Only Super Admin can manage admin roles.");
+          await callRows("admin_list_admin_users", { p_limit: 100, p_offset: 0 }); break;
+        case "audit":
+          if (role !== "super_admin") throw new Error("Only Super Admin can view the audit log.");
+          await callRows("admin_list_audit_logs", { p_action: null, p_limit: 100, p_offset: 0 }); break;
+        case "settings":
+          if (role !== "super_admin") throw new Error("Only Super Admin can change platform settings.");
+          await callRows("admin_list_platform_settings", {}); break;
+        case "limits":
+          setRows([]); break;
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load this section."); }
+    finally { setBusy(false); }
+  }
+
+  async function readChat() {
+    if (!supabase || !conversationId.trim()) return;
+    if (role === "support_admin") throw new Error("Support Admin cannot read conversation content.");
+    if (reason.trim().length < 5) throw new Error("A case reference or reason is required for every chat review.");
+    const { data, error: rpcError } = await supabase.rpc("admin_get_chat_messages", {
+      p_conversation_id: conversationId.trim(), p_reason: reason.trim(), p_limit: 100, p_before: null
+    });
+    if (rpcError) throw rpcError;
+    setChatMessages(asRows(data));
+    setRows([]);
+  }
+
+  async function action(name: string, args: Row) {
+    if (!supabase) return;
+    setBusy(true); setError("");
+    try {
+      if (reason.trim().length < 5) throw new Error("Enter a reason of at least 5 characters.");
+      const { error: rpcError } = await supabase.rpc(name, { ...args, p_reason: reason.trim() });
+      if (rpcError) throw rpcError;
+      await loadSection();
+    } catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
+    finally { setBusy(false); }
+  }
+
+  const current = sections.find((s) => s.id === active)!;
+  const stats = rows[0] || {};
+  const needsConfig = !url || !key;
+
+  function tableValue(value: unknown) {
+    if (value == null) return "—";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  if (needsConfig) return (
+    <main className="login-shell">
+      <section className="login-card">
+        <h1>Bhawsar Shadi Admin</h1>
+        <p>Configure the Supabase URL and publishable key in the Vercel environment variables.</p>
+        <code>NEXT_PUBLIC_SUPABASE_URL</code>
+        <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>
+      </section>
+    </main>
+  );
+
+  if (!signedIn) return (
+    <main className="login-shell">
+      <section className="login-card">
+        <div className="brand-mark">B</div>
+        <h1>Bhawsar Shadi</h1>
+        <p>Secure administrator sign-in</p>
+        <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="username" /></label>
+        <label>Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
+        <button className="primary-button" onClick={signIn} disabled={busy || !email || !password}>{busy ? "Signing in…" : "Sign in"}</button>
+        {error && <p className="error-text">{error}</p>}
+        <small>Only active accounts with an assigned admin role can enter.</small>
+      </section>
+    </main>
+  );
 
   return (
     <main className="admin-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">B</div>
-          <div>
-            <strong>Bhawsar Shadi</strong>
-            <span>ADMIN CONSOLE</span>
-          </div>
-        </div>
+        <div className="brand"><div className="brand-mark">B</div><div><strong>Bhawsar Shadi</strong><span>ADMIN CONSOLE</span></div></div>
         <div className="nav-label">WORKSPACE</div>
         <nav aria-label="Admin navigation">
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              className={active === section.id ? "nav-item active" : "nav-item"}
-              onClick={() => {
-                setActive(section.id);
-                setChatGate(false);
-                setReason("");
-              }}
-            >
-              <span className="nav-icon">{section.icon}</span>
-              {section.label}
+          {sections.map(s => (
+            <button key={s.id} className={active === s.id ? "nav-item active" : "nav-item"}
+              onClick={() => { setActive(s.id); setRows([]); setChatMessages([]); setError(""); }}>
+              <span className="nav-icon">›</span>{s.label}
             </button>
           ))}
         </nav>
-        <div className="sidebar-footer">
-          <span className="status-dot" />
-          <span>Preview · backend not connected</span>
-        </div>
+        <div className="sidebar-footer"><span className="status-dot" /><span>Authenticated · {role}</span></div>
       </aside>
 
       <section className="main-panel">
         <header className="topbar">
-          <div>
-            <div className="eyebrow">BHawsar SHADI / ADMIN</div>
-            <h1>{current.label}</h1>
-          </div>
-          <div className="admin-chip">
-            <div className="avatar">A</div>
-            <div><strong>Admin preview</strong><span>Role not authenticated</span></div>
-          </div>
+          <div><div className="eyebrow">BHAWSAR SHADI / ADMIN</div><h1>{current.label}</h1></div>
+          <div className="admin-chip"><div className="avatar">A</div><div><strong>{userEmail}</strong><span>{role}</span></div><button onClick={signOut}>Sign out</button></div>
         </header>
 
-        <div className="notice">
-          <strong>Demo interface only</strong>
-          <span>Connect Supabase and implement server-side admin authentication before using real profile, match or chat data.</span>
+        <div className="notice"><strong>Privileged workspace</strong><span>Every admin read/action is checked by PostgreSQL RPCs. Chat access is limited to Moderator and Super Admin and audited by case reason.</span></div>
+
+        <div className="toolbar">
+          <label>Audit reason / case reference<input value={reason} onChange={e => setReason(e.target.value)} placeholder="At least 5 characters" /></label>
+          {active === "profiles" && <label>Search<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, city or profile" /></label>}
+          <button className="primary-button" onClick={() => void loadSection()} disabled={busy || reason.trim().length < 5}>{busy ? "Loading…" : "Load data"}</button>
         </div>
 
-        <div className="section-heading">
-          <div>
-            <h2>{current.label}</h2>
-            <p>{descriptions[active]}</p>
+        {error && <div className="error-banner">{error}</div>}
+
+        {active === "overview" && rows.length > 0 && (
+          <div className="metric-grid">
+            <article className="metric-card"><span>Profiles in latest sample</span><strong>{tableValue(stats.total_profiles)}</strong><small>First 200 records</small></article>
+            <article className="metric-card"><span>Matches in latest sample</span><strong>{tableValue(stats.matches_in_sample)}</strong><small>Includes match history</small></article>
+            <article className="metric-card"><span>Open reports in latest sample</span><strong>{tableValue(stats.open_reports_in_sample)}</strong><small>Not a global count</small></article>
           </div>
-          <span className="environment-pill">STAGING DESIGN</span>
-        </div>
+        )}
 
-        {active === "overview" ? (
-          <>
-            <div className="metric-grid">
-              {[
-                ["Total profiles", "—", "Live count not connected"],
-                ["Active matches", "—", "Mutual likes only"],
-                ["Open reports", "—", "Moderation queue"],
-                ["Pending photos", "—", "Awaiting review"],
-              ].map(([label, value, hint]) => (
-                <article className="metric-card" key={label}>
-                  <span>{label}</span><strong>{value}</strong><small>{hint}</small>
-                </article>
-              ))}
-            </div>
-            <div className="content-grid">
-              <article className="panel-card">
-                <div className="card-head"><h3>Safety controls</h3><span>POLICY</span></div>
-                <ul className="control-list">
-                  <li><span>One-sided likes visible to users</span><b className="good">No</b></li>
-                  <li><span>Chat requires active mutual match</span><b className="good">Yes</b></li>
-                  <li><span>Admin chat reads audited</span><b className="good">Required</b></li>
-                  <li><span>Support Admin chat access</span><b className="good">Denied</b></li>
-                </ul>
-              </article>
-              <article className="panel-card">
-                <div className="card-head"><h3>Deployment checklist</h3><span>STATUS</span></div>
-                <div className="check-row"><span>Database migrations</span><b>Not applied</b></div>
-                <div className="check-row"><span>Admin authentication</span><b>Not connected</b></div>
-                <div className="check-row"><span>Audit and moderation</span><b>SQL baseline added</b></div>
-                <div className="check-row"><span>Production deployment</span><b>Not deployed</b></div>
-              </article>
-            </div>
-          </>
-        ) : active === "chats" ? (
-          <article className="panel-card moderation-card">
-            <div className="card-head"><h3>Restricted conversation review</h3><span>MODERATOR / SUPER ADMIN</span></div>
-            <p>Opening a conversation must be a documented moderation action. The backend records the administrator, conversation, reason and timestamp before returning message content.</p>
-            <label htmlFor="reason">Case reference or moderation reason</label>
-            <textarea id="reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Example: Review report #123 for alleged harassment…" />
-            <button
-              className="primary-button"
-              disabled={reason.trim().length < 5}
-              onClick={() => setChatGate(true)}
-            >
-              Validate review reason
-            </button>
-            {chatGate && <p className="inline-note">Reason entered. Live chat access is unavailable in this preview; the server must independently authorize and audit the request.</p>}
-          </article>
-        ) : active === "limits" ? (
+        {active === "chats" && role !== "support_admin" && (
           <article className="panel-card">
-            <div className="card-head"><h3>Restriction controls</h3><span>SERVER ENFORCED</span></div>
-            <div className="limit-grid">
-              <label>Daily swipe limit<input type="number" min="0" defaultValue="100" /></label>
-              <label>Daily message limit<input type="number" min="0" defaultValue="100" /></label>
-              <label>Maximum active matches<input type="number" min="0" defaultValue="100" /></label>
-              <label>Restriction expiry<input type="date" /></label>
-            </div>
-            <div className="switch-row">Allow discovery <input type="checkbox" defaultChecked /></div>
-            <div className="switch-row">Allow likes <input type="checkbox" defaultChecked /></div>
-            <div className="switch-row">Allow chat <input type="checkbox" defaultChecked /></div>
-            <p className="inline-note">This is a layout prototype. Save must call the audited admin restriction RPC.</p>
-          </article>
-        ) : (
-          <article className="panel-card empty-state">
-            <div className="empty-icon">⌁</div>
-            <h3>{current.label} workspace</h3>
-            <p>Connect Supabase to load this view through its role-checked RPC. No real user data is displayed in this prototype.</p>
-            <code>{active === "swipes" ? "admin_list_swipes" : active === "matches" ? "admin_list_matches" : active === "profiles" ? "admin_list_profiles" : active === "reports" ? "admin_list_reports" : active === "audit" ? "admin_list_audit_logs" : "role-gated admin RPC"}</code>
+            <h3>Open a conversation for a safety review</h3>
+            <label>Conversation UUID<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="Paste conversation ID" /></label>
+            <p>Each request is recorded with your admin ID, conversation, reason and timestamp before message content is returned.</p>
+            <button className="primary-button" disabled={busy || !conversationId || reason.trim().length < 5}
+              onClick={() => { setBusy(true); setError(""); void readChat().catch(e => setError(e instanceof Error ? e.message : "Chat review failed.")).finally(() => setBusy(false)); }}>
+              Review messages
+            </button>
           </article>
         )}
 
-        <footer>Bhawsar Shadi · Access to private conversations is restricted and audited.</footer>
+        {active === "profiles" && (
+          <article className="panel-card action-panel">
+            <h3>Profile status action</h3>
+            <label>Selected profile UUID<input value={profileId} onChange={e => setProfileId(e.target.value)} /></label>
+            <label>New status<select value={status} onChange={e => setStatus(e.target.value)}><option value="active">Active / restore</option><option value="hidden">Hidden</option><option value="suspended">Suspended</option></select></label>
+            <button className="primary-button" disabled={busy || !profileId} onClick={() => void action("admin_set_profile_status", { p_profile_id: profileId, p_status: status })}>Apply status</button>
+          </article>
+        )}
+
+        {active === "reports" && role !== "support_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Update report</h3>
+            <label>Selected report UUID<input value={reportId} onChange={e => setReportId(e.target.value)} /></label>
+            <label>Outcome<select id="report-status"><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="open">Open</option></select></label>
+            <button className="primary-button" disabled={busy || !reportId} onClick={() => {
+              const value=(document.getElementById("report-status") as HTMLSelectElement | null)?.value || "reviewing";
+              void action("admin_update_report", { p_report_id: reportId, p_status: value });
+            }}>Save report outcome</button>
+          </article>
+        )}
+
+        {active === "photos" && role !== "support_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Photo review</h3>
+            <label>Selected photo UUID<input value={photoId} onChange={e => setPhotoId(e.target.value)} /></label>
+            <label>Decision<select id="photo-status"><option value="approved">Approve</option><option value="rejected">Reject</option></select></label>
+            <button className="primary-button" disabled={busy || !photoId} onClick={() => {
+              const value=(document.getElementById("photo-status") as HTMLSelectElement | null)?.value || "rejected";
+              void action("admin_review_photo", { p_photo_id: photoId, p_status: value });
+            }}>Save photo decision</button>
+          </article>
+        )}
+
+        {active === "limits" && role !== "support_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Profile restrictions</h3>
+            <label>Profile UUID<input value={profileId} onChange={e => setProfileId(e.target.value)} /></label>
+            <div className="switch-row">Allow discovery <input type="checkbox" checked={restriction.canDiscover} onChange={e => setRestriction(v => ({...v,canDiscover:e.target.checked}))} /></div>
+            <div className="switch-row">Allow likes <input type="checkbox" checked={restriction.canLike} onChange={e => setRestriction(v => ({...v,canLike:e.target.checked}))} /></div>
+            <div className="switch-row">Allow chat <input type="checkbox" checked={restriction.canChat} onChange={e => setRestriction(v => ({...v,canChat:e.target.checked}))} /></div>
+            <div className="limit-grid">
+              <label>Daily swipes<input type="number" min="0" value={restriction.swipeLimit} onChange={e=>setRestriction(v=>({...v,swipeLimit:Number(e.target.value)}))} /></label>
+              <label>Daily messages<input type="number" min="0" value={restriction.messageLimit} onChange={e=>setRestriction(v=>({...v,messageLimit:Number(e.target.value)}))} /></label>
+              <label>Max active matches<input type="number" min="0" value={restriction.matchLimit} onChange={e=>setRestriction(v=>({...v,matchLimit:Number(e.target.value)}))} /></label>
+            </div>
+            <button className="primary-button" disabled={busy || !profileId} onClick={() => void action("admin_set_profile_restrictions", {
+              p_profile_id:profileId,p_can_discover:restriction.canDiscover,p_can_like:restriction.canLike,p_can_chat:restriction.canChat,
+              p_daily_swipe_limit:restriction.swipeLimit,p_daily_message_limit:restriction.messageLimit,p_max_active_matches:restriction.matchLimit,
+              p_expires_at:null
+            })}>Save restrictions</button>
+          </article>
+        )}
+
+        {active === "admins" && role === "super_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Assign an existing Auth user as an administrator</h3>
+            <label>Auth user UUID<input value={newAdminId} onChange={e=>setNewAdminId(e.target.value)} /></label>
+            <label>Role<select value={newAdminRole} onChange={e=>setNewAdminRole(e.target.value as Role)}>{roles.map(r=><option key={r} value={r}>{r}</option>)}</select></label>
+            <button className="primary-button" disabled={busy || !newAdminId} onClick={() => void action("admin_set_admin_role", { p_user_id:newAdminId,p_role:newAdminRole,p_is_active:true })}>Grant admin role</button>
+          </article>
+        )}
+
+        {active === "settings" && role === "super_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Platform setting</h3>
+            <label>Setting<select value={settingKey} onChange={e=>setSettingKey(e.target.value)}>
+              <option value="registration_policy">Registration policy</option><option value="discovery_policy">Discovery policy</option><option value="chat_retention_days_after_match_end">Chat retention days after match ends</option>
+            </select></label>
+            <label>JSON value<textarea rows={5} value={settingJson} onChange={e=>setSettingJson(e.target.value)} /></label>
+            <button className="primary-button" disabled={busy} onClick={() => {
+              try { const value=JSON.parse(settingJson); void action("admin_set_platform_setting", { p_setting_key:settingKey,p_setting_value:value }); }
+              catch { setError("Enter valid JSON for the setting value."); }
+            }}>Save platform setting</button>
+            <small>Discovery and registration are intentionally not preselected. The app will not show discovery until the owner chooses a policy.</small>
+          </article>
+        )}
+
+        {active === "admins" && role !== "super_admin" && <div className="notice">Only Super Admin can view or change administrator roles.</div>}
+        {active === "audit" && role !== "super_admin" && <div className="notice">Only Super Admin can access audit-log listings.</div>}
+        {active === "settings" && role !== "super_admin" && <div className="notice">Only Super Admin can access platform settings.</div>}
+        {active === "chats" && role === "support_admin" && <div className="notice">Support Admin cannot read chat content.</div>}
+
+        {rows.length > 0 && !["overview"].includes(active) && (
+          <article className="panel-card data-panel">
+            <div className="card-head"><h3>{current.label} results</h3><span>{rows.length} rows</span></div>
+            <div className="table-wrap"><table><thead><tr>{Object.keys(rows[0]).map(k=><th key={k}>{k.replaceAll("_"," ")}</th>)}{["profiles","reports","photos"].includes(active) && <th>select</th>}</tr></thead>
+              <tbody>{rows.map((row,i)=><tr key={str(row.profile_id||row.report_id||row.photo_id||row.match_id||row.swipe_id||row.conversation_id||row.user_id||row.audit_id)||i}>
+                {Object.entries(row).map(([k,v])=><td key={k}>{tableValue(v)}</td>)}
+                {active==="profiles" && <td><button onClick={()=>setProfileId(str(row.profile_id))}>Use</button></td>}
+                {active==="reports" && <td><button onClick={()=>setReportId(str(row.report_id))}>Use</button></td>}
+                {active==="photos" && <td><button onClick={()=>setPhotoId(str(row.photo_id))}>Use</button></td>}
+              </tr>)}</tbody>
+            </table></div>
+          </article>
+        )}
+
+        {active === "chats" && chatMessages.length > 0 && (
+          <article className="panel-card data-panel"><h3>Audited message review</h3>
+            {chatMessages.map((m,i)=><div className="chat-line" key={str(m.message_id)||i}><strong>{str(m.sender_name)}</strong><time>{str(m.created_at)}</time><p>{str(m.body)}</p></div>)}
+          </article>
+        )}
+
+        {active === "settings" && rows.length > 0 && (
+          <article className="panel-card"><h3>Saved platform settings</h3><pre>{json(rows)}</pre></article>
+        )}
+        <footer>Bhawsar Shadi · No service-role key is exposed to this admin browser app.</footer>
       </section>
     </main>
   );
