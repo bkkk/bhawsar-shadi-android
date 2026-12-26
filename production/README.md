@@ -33,7 +33,7 @@ Fourteen migrations are applied to the newly created, currently empty database. 
 - Uninterested or blocking ends an active match and disables participant chat reads.
 - A later reciprocal like creates a new match and a new conversation.
 - Moderator/Super Admin chat review is audited and reason-bound; Support Admin cannot read chat content.
-- Registration and discovery policies are deliberately left `not_configured`. No public profile onboarding or discovery works until the owner selects a policy.
+- Registration and discovery policies are configured as `bhawsar_only`. Profile creation is limited to Bhawsar community profiles and discovery is restricted to Bhawsar profiles. Profile approval/moderation still applies.
 
 ## Required owner setup before a pilot
 1. Add `bhawsarshadi://login-callback` to Supabase Auth redirect URLs.
