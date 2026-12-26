@@ -27,12 +27,13 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 @Serializable
 private data class CreateMyProfileParams(
     @SerialName("p_display_name") val displayName: String,
     @SerialName("p_gender") val gender: String,
-    @SerialName("p_age") val age: Int,
+    @SerialName("p_date_of_birth") val dateOfBirth: String,
     @SerialName("p_height_cm") val heightCm: Int?,
     @SerialName("p_community") val community: String,
     @SerialName("p_city") val city: String?,
@@ -53,7 +54,7 @@ internal fun ProfileSetupScreen(
     var familyMemberConsent by remember { mutableStateOf(false) }
     var gender by remember { mutableStateOf("woman") }
     var genderMenu by remember { mutableStateOf(false) }
-    var age by remember { mutableStateOf("") }
+    var dateOfBirth by remember { mutableStateOf<LocalDate?>(null) }
     var height by remember { mutableStateOf("") }
     var community by remember { mutableStateOf("Bhawsar") }
     var city by remember { mutableStateOf("") }
@@ -102,7 +103,11 @@ internal fun ProfileSetupScreen(
                 }
             }
         }
-        OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Age (18+)") }, singleLine = true)
+        DateOfBirthField(
+            dateOfBirth = dateOfBirth,
+            onDateSelected = { dateOfBirth = it },
+            enabled = !busy
+        )
         OutlinedTextField(height, { height = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Height in cm (optional)") }, singleLine = true)
         OutlinedTextField(community, { community = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Community") }, singleLine = true)
         OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("City") }, singleLine = true)
@@ -112,7 +117,9 @@ internal fun ProfileSetupScreen(
                 scope.launch {
                     busy = true
                     try {
-                        val parsedAge = age.toInt()
+                        val dob = requireNotNull(dateOfBirth) { "Select the profile owner's date of birth." }
+                        require(!dob.isAfter(LocalDate.now())) { "Date of birth cannot be in the future." }
+                        val parsedAge = ageFromDob(dob)
                         require(parsedAge in 18..100) { "Profiles are for adults aged 18 to 100." }
                         val parsedHeight = height.toIntOrNull()
                         require(parsedHeight == null || parsedHeight in 120..230) { "Enter a height between 120 and 230 cm." }
@@ -125,7 +132,7 @@ internal fun ProfileSetupScreen(
                             CreateMyProfileParams(
                                 displayName = displayName.trim(),
                                 gender = gender,
-                                age = parsedAge,
+                                dateOfBirth = dob.toString(),
                                 heightCm = parsedHeight,
                                 community = community.trim().ifBlank { "Bhawsar" },
                                 city = city.trim().ifBlank { null },
@@ -143,7 +150,7 @@ internal fun ProfileSetupScreen(
                     }
                 }
             },
-            enabled = !busy && displayName.trim().length >= 2 && age.isNotBlank(),
+            enabled = !busy && displayName.trim().length >= 2 && dateOfBirth != null,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (busy) "Saving…" else "Submit profile")
