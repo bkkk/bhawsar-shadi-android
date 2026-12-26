@@ -3,6 +3,7 @@ package com.bhawsarshadi.app
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -48,6 +49,7 @@ fun BhawsarApp() {
     var signedIn by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<MyProfileSummary?>(null) }
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
+    var editingProfile by remember { mutableStateOf(false) }
     var conversationId by remember { mutableStateOf("") }
     var conversationName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -139,12 +141,25 @@ fun BhawsarApp() {
                             selectedTab = MainTab.MATCHES
                         }
                         MainTab.PREFERENCES -> PartnerPreferencesScreen(current.profileId)
-                        MainTab.PROFILE -> Column(Modifier.padding(20.dp)) {
+                        MainTab.PROFILE -> if (editingProfile) {
+                            ProfileEditorScreen(
+                                profileId = current.profileId,
+                                onSaved = {
+                                    editingProfile = false
+                                    scope.launch { refreshAccount() }
+                                },
+                                onCancel = { editingProfile = false }
+                            )
+                        } else Column(Modifier.padding(20.dp)) {
                             Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
                             Text("Age: ${current.age}")
                             Text("Community: ${current.community ?: "Not set"}")
                             Text("City: ${current.city ?: "Not set"}")
                             Text("Status: ${current.profileStatus}")
+                            Button(
+                                onClick = { editingProfile = true },
+                                modifier = Modifier.fillMaxSize()
+                            ) { Text("Edit profile") }
                             androidx.compose.material3.TextButton(onClick = {
                                 scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
                             }) { Text("Sign out") }
