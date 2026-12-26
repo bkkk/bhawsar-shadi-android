@@ -225,7 +225,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                 launch {
                     // Realtime is primary; polling is a resilient fallback for dropped
                     // websocket events and devices with intermittent connectivity.
-                    while (kotlinx.coroutines.isActive) {
+                    while (true) {
                         kotlinx.coroutines.delay(5_000)
                         load()
                     }
@@ -278,7 +278,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                             contentDescription = null,
                             tint = if (liveConnected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.padding(end = 5.dp).then(Modifier)
+                            modifier = Modifier.padding(end = 5.dp)
                         )
                         Text(
                             if (liveConnected) "Live updates" else "Auto-refresh every 5 seconds",
@@ -315,7 +315,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.AutoMirrored.Filled.Chat,
+                            androidx.compose.material.icons.Icons.Filled.ChatBubble,
                             contentDescription = null,
                             modifier = Modifier.padding(8.dp),
                             tint = MaterialTheme.colorScheme.primary
