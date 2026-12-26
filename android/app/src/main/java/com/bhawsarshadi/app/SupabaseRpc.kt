@@ -5,6 +5,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.result.PostgrestResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.serializer
 
 @PublishedApi
 internal val rpcJson = Json { encodeDefaults = true }
@@ -16,6 +17,6 @@ internal suspend inline fun <reified T : Any> SupabaseClient.rpcWithParams(
     function: String,
     parameters: T
 ): PostgrestResult {
-    val body = rpcJson.encodeToJsonElement(parameters).jsonObject
+    val body = rpcJson.encodeToJsonElement(serializer<T>(), parameters).jsonObject
     return postgrest.rpc(function, body)
 }
