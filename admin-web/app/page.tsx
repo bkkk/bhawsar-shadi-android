@@ -51,7 +51,7 @@ export default function AdminHome() {
   const [newAdminId, setNewAdminId] = useState("");
   const [newAdminRole, setNewAdminRole] = useState<Role>("moderator");
   const [settingKey, setSettingKey] = useState("discovery_policy");
-  const [settingJson, setSettingJson] = useState('{"mode":"bhawsar_only"}');
+  const [settingJson, setSettingJson] = useState("");
   const [status, setStatus] = useState("active");
   const [restriction, setRestriction] = useState({
     canDiscover: true, canLike: true, canChat: true,
@@ -149,7 +149,10 @@ export default function AdminHome() {
           await callRows("admin_list_matches", { p_status: null, p_limit: 100, p_offset: 0 }); break;
         case "chats":
           if (role === "support_admin") throw new Error("Support Admin cannot read conversation content.");
-          if (!conversationId.trim()) { setRows([]); break; }
+          if (!conversationId.trim()) {
+            await callRows("admin_list_conversations", { p_status: "active", p_limit: 100, p_offset: 0 });
+            break;
+          }
           await readChat(); break;
         case "reports":
           if (role === "support_admin") throw new Error("Report review is restricted to Moderator and Super Admin.");
@@ -358,7 +361,7 @@ export default function AdminHome() {
               try { const value=JSON.parse(settingJson); void action("admin_set_platform_setting", { p_setting_key:settingKey,p_setting_value:value }); }
               catch { setError("Enter valid JSON for the setting value."); }
             }}>Save platform setting</button>
-            <small>Discovery and registration are intentionally not preselected. The app will not show discovery until the owner chooses a policy.</small>
+            <small>Enter a JSON value only after deciding the policy. Examples: registration {"mode":"approval_required"}; discovery {"mode":"bhawsar_only"} or {"mode":"all"}; retention 365. Invite-only mode is not implemented yet. Discovery remains disabled until a policy is saved.</small>
           </article>
         )}
 
@@ -370,12 +373,13 @@ export default function AdminHome() {
         {rows.length > 0 && !["overview"].includes(active) && (
           <article className="panel-card data-panel">
             <div className="card-head"><h3>{current.label} results</h3><span>{rows.length} rows</span></div>
-            <div className="table-wrap"><table><thead><tr>{Object.keys(rows[0]).map(k=><th key={k}>{k.replaceAll("_"," ")}</th>)}{["profiles","reports","photos"].includes(active) && <th>select</th>}</tr></thead>
+            <div className="table-wrap"><table><thead><tr>{Object.keys(rows[0]).map(k=><th key={k}>{k.replaceAll("_"," ")}</th>)}{["profiles","reports","photos","chats"].includes(active) && <th>select</th>}</tr></thead>
               <tbody>{rows.map((row,i)=><tr key={str(row.profile_id||row.report_id||row.photo_id||row.match_id||row.swipe_id||row.conversation_id||row.user_id||row.audit_id)||i}>
                 {Object.entries(row).map(([k,v])=><td key={k}>{tableValue(v)}</td>)}
                 {active==="profiles" && <td><button onClick={()=>setProfileId(str(row.profile_id))}>Use</button></td>}
                 {active==="reports" && <td><button onClick={()=>setReportId(str(row.report_id))}>Use</button></td>}
                 {active==="photos" && <td><button onClick={()=>setPhotoId(str(row.photo_id))}>Use</button></td>}
+                {active==="chats" && <td><button onClick={()=>{setConversationId(str(row.conversation_id));setChatMessages([]);}}>Review</button></td>}
               </tr>)}</tbody>
             </table></div>
           </article>
