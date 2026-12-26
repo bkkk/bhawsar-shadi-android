@@ -34,6 +34,9 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.minutes
 
 @Serializable
+private const val DISCOVER_PAGE_SIZE = 20
+
+@Serializable
 private data class DiscoverParams(
     @SerialName("p_viewer_profile_id") val viewerProfileId: String,
     @SerialName("p_search") val search: String? = null,
@@ -107,12 +110,14 @@ internal fun LiveDiscoverScreen(profileId: String) {
     var reportReason by remember { mutableStateOf("other") }
     var reportDetails by remember { mutableStateOf("") }
     var signedPrimaryPhotoUrl by remember(profileId) { mutableStateOf<String?>(null) }
+    var pageOffset by remember(profileId) { mutableStateOf(0) }
+    var hasMore by remember(profileId) { mutableStateOf(true) }
     var searchText by remember(profileId) { mutableStateOf("") }
     var minAgeFilter by remember(profileId) { mutableStateOf("") }
     var maxAgeFilter by remember(profileId) { mutableStateOf("") }
     var cityFilter by remember(profileId) { mutableStateOf("") }
 
-    suspend fun loadProfiles() {
+    suspend fun loadProfiles(append: Boolean = false) {
         try {
             val minAgeValue = minAgeFilter.toIntOrNull()
             val maxAgeValue = maxAgeFilter.toIntOrNull()
@@ -125,21 +130,26 @@ internal fun LiveDiscoverScreen(profileId: String) {
             require(minAgeValue == null || maxAgeValue == null || minAgeValue <= maxAgeValue) {
                 "Minimum age cannot exceed maximum age."
             }
-            profiles = SupabaseClientProvider.client.rpcWithParams(
+            val nextPage = SupabaseClientProvider.client.rpcWithParams(
                 "discover_profiles",
                 DiscoverParams(
                     viewerProfileId = profileId,
                     search = searchText.trim().takeIf { it.isNotEmpty() },
                     minAge = minAgeValue,
                     maxAge = maxAgeValue,
-                    city = cityFilter.trim().takeIf { it.isNotEmpty() }
+                    city = cityFilter.trim().takeIf { it.isNotEmpty() },
+                    limit = DISCOVER_PAGE_SIZE,
+                    offset = if (append) pageOffset else 0
                 )
             ).decodeList<DiscoverProfile>()
-            index = 0
-            message = if (profiles.isEmpty()) {
-                "No profiles currently match your preferences."
-            } else {
-                "Showing profiles that match both users' preferences."
+            profiles = if (append) profiles + nextPage else nextPage
+            if (!append) index = 0
+            pageOffset = if (append) pageOffset + nextPage.size else nextPage.size
+            hasMore = nextPage.size == DISCOVER_PAGE_SIZE
+            message = when {
+                profiles.isEmpty() -> "No profiles currently match your preferences."
+                nextPage.isEmpty() -> "You've reached the end of the available profiles."
+                else -> "Showing newest profiles that match both users' preferences."
             }
         } catch (error: Exception) {
             message = error.message ?: "Could not load profiles."
@@ -235,8 +245,32 @@ internal fun LiveDiscoverScreen(profileId: String) {
         if (profile == null) {
             Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(message)
-                    OutlinedButton(onClick = { scope.launch { loadProfiles() } }) { Text("Refresh") }
+                    Text(
+                        if (profiles.isNotEmpty() && hasMore) "You've reviewed this batch."
+                        else message
+                    )
+                    if (profiles.isNotEmpty() && hasMore) {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    loadProfiles(append = true)
+                                    busy = false
+                                }
+                            }
+                        ) { Text("Load more profiles") }
+                    }
+                    OutlinedButton(
+                        enabled = !busy,
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                loadProfiles()
+                                busy = false
+                            }
+                        }
+                    ) { Text(if (profiles.isEmpty()) "Refresh" else "Refresh results") }
                 }
             }
         } else {
@@ -280,7 +314,11 @@ internal fun LiveDiscoverScreen(profileId: String) {
                                     RecordSwipeParams(profileId, profile.profileId, "uninterested")
                                 ).decodeAs<SwipeResult>()
                                 index++
-                                message = "Decision saved."
+                                message = if (index >= profiles.size && hasMore) {
+                                    "Batch complete. Load more profiles to continue."
+                                } else if (index >= profiles.size) {
+                                    "You've reached the end of the available profiles."
+                                } else "Decision saved."
                             } catch (error: Exception) {
                                 message = error.message ?: "Could not save decision."
                             } finally { busy = false }
@@ -299,7 +337,12 @@ internal fun LiveDiscoverScreen(profileId: String) {
                                     RecordSwipeParams(profileId, profile.profileId, "interested")
                                 ).decodeAs<SwipeResult>()
                                 index++
-                                message = if (result.matched) "It's a match! You can now chat." else "Interest saved privately."
+                                message = when {
+                                    result.matched -> "It's a match! You can now chat."
+                                    index >= profiles.size && hasMore -> "Batch complete. Load more profiles to continue."
+                                    index >= profiles.size -> "You've reached the end of the available profiles."
+                                    else -> "Interest saved privately."
+                                }
                             } catch (error: Exception) {
                                 message = error.message ?: "Could not save decision."
                             } finally { busy = false }
