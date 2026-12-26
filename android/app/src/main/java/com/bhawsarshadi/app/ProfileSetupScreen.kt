@@ -59,7 +59,7 @@ internal fun ProfileSetupScreen(
     var city by remember { mutableStateOf("") }
     var state by remember { mutableStateOf("Maharashtra") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Create an adult profile. It will remain in draft until an administrator reviews it.") }
+    var message by remember { mutableStateOf("Verify your account with Google or email first. Eligible adult Bhawsar profiles become active automatically after submission.") }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -134,7 +134,7 @@ internal fun ProfileSetupScreen(
                                 familyMemberConsent = familyMemberConsent
                             )
                         ).decodeAs<String>()
-                        message = "Profile submitted for review."
+                        message = "Profile created successfully. Opening Discover…"
                         onCreated(newProfileId)
                     } catch (error: Exception) {
                         message = error.message ?: "Could not create profile."
