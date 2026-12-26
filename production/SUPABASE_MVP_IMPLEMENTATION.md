@@ -95,7 +95,7 @@ The migrations are applied to a currently empty project, but this is not a produ
 
 The initial Supabase project has been created in the Mumbai region:
 - Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
-- Twenty-three migration history entries are applied (22 unique migration files; migration 019 was applied twice idempotently), including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- Twenty-four migration history entries are applied (23 unique migration files; migration 019 was applied twice idempotently), including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
 - The private `profile-photos` Storage bucket exists (3 MB cap; JPEG, PNG and WebP accepted). Owner-folder Storage policies and private signed URLs protect images. Photo metadata changes go through owner-checked RPCs; users cannot set moderator status or verification. Migration 022 also revokes direct client UPDATE on profiles; validated owner changes use `update_my_profile()` and the owner hide toggle RPC.
 - Migration 015 removed authenticated/anon TRUNCATE, REFERENCES and TRIGGER table privileges and tightened default grants for future objects created by the `postgres` migration role. The provider-controlled `supabase_admin` default ACL was not changed. Migration 017 cleared the three Auth RLS initplan performance warnings.
 - Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
