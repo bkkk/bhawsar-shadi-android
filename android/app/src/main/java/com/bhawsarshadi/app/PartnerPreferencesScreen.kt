@@ -166,13 +166,13 @@ internal fun PartnerPreferencesScreen(profileId: String) {
                         val maxAgeValue = maxAge.toIntOrNull()
                         val minHeightValue = minHeight.toIntOrNull()
                         val maxHeightValue = maxHeight.toIntOrNull()
-                        require(minAge.isBlank() || minAgeValue in 18..100) { "Minimum age must be 18–100." }
-                        require(maxAge.isBlank() || maxAgeValue in 18..100) { "Maximum age must be 18–100." }
+                        require(minAge.isBlank() || (minAgeValue != null && minAgeValue in 18..100)) { "Minimum age must be 18–100." }
+                        require(maxAge.isBlank() || (maxAgeValue != null && maxAgeValue in 18..100)) { "Maximum age must be 18–100." }
                         require(minAgeValue == null || maxAgeValue == null || minAgeValue <= maxAgeValue) {
                             "Minimum age cannot exceed maximum age."
                         }
-                        require(minHeight.isBlank() || minHeightValue in 120..230) { "Minimum height must be 120–230 cm." }
-                        require(maxHeight.isBlank() || maxHeightValue in 120..230) { "Maximum height must be 120–230 cm." }
+                        require(minHeight.isBlank() || (minHeightValue != null && minHeightValue in 120..230)) { "Minimum height must be 120–230 cm." }
+                        require(maxHeight.isBlank() || (maxHeightValue != null && maxHeightValue in 120..230)) { "Maximum height must be 120–230 cm." }
                         require(minHeightValue == null || maxHeightValue == null || minHeightValue <= maxHeightValue) {
                             "Minimum height cannot exceed maximum height."
                         }
