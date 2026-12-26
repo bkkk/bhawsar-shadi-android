@@ -1,22 +1,25 @@
 # Bhawsar Shadi Admin Console
 
-The production admin is a separate web app, not a hidden Android screen.
+Next.js admin console backed by Supabase Auth and role-checked PostgreSQL RPCs.
 
-## Required screens
-- Overview and operational counts
-- Profiles: search, inspect, add for an existing Auth account, verify, hide, suspend/block and restore
-- Swipes: moderator-only view of current directed decisions
-- Matches: current and ended reciprocal matches
-- Conversations: list and audited message review
-- Reports and photo moderation
-- Restrictions: discovery/like/chat switches, daily swipe limit, daily message limit, maximum active matches and expiry
-- Admin roster and roles
-- Platform settings and append-only audit log
+## Local setup
+1. Install Node.js 20.9+.
+2. Copy `.env.example` to `.env.local`.
+3. Add the Supabase project URL and publishable key.
+4. Run `npm install`, then `npm run dev`.
 
-## Backend contract
-Use Supabase Auth for sign-in. Every admin route must check the signed-in user against \`admin_users\` on the server. Use the role-gated RPCs in migrations 004 and 006; do not grant broad table reads and do not put a service-role key in browser JavaScript.
+Only the public publishable key belongs in this browser application. Never use a Supabase service-role/secret key in Next.js client code or expose it to the browser.
 
-Chat content is personal data. The UI must require a reason/case reference before opening a conversation. The backend independently enforces moderator role, validates the reason and records every read to \`admin_audit_logs\`. Support Admin cannot read chats.
+## Authentication and authorization
+- Sign in with an existing Supabase Auth email/password account.
+- The UI checks the authenticated user against `has_admin_role`.
+- All data reads and writes go through SECURITY DEFINER RPCs which independently check role and ownership and require a reason for privileged actions.
+- Support Admin cannot inspect swipe decisions, reports, photo moderation or chat content.
+- Moderator and Super Admin can open chat only with a reason; `admin_get_chat_messages` writes the audit event before returning messages.
+- Super Admin manages admin roles and platform settings.
 
-## Delivery state
-A Next.js 16.5.3 / React 19.3.1 admin UI shell now exists in app/. It includes navigation, an overview, safety controls, restriction layout and a reason-entry screen for chat review. It is a UI prototype only: no real records are shown, no admin is authenticated, and no mutation or chat read is submitted. Complete server-side Supabase session handling and role-checked RPC integration before deployment.
+## Bootstrap the first Super Admin
+Create the first user through the Android email signup flow or Supabase Auth dashboard. Find the new user's UUID in Supabase Dashboard > Authentication > Users, then run the SQL from `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md` in the SQL Editor. Never enable open self-registration for admin roles.
+
+## Remaining production work
+Use HTTPS deployment, set the environment variables in the hosting provider, configure the Android redirect URL and Email/Google providers, and add MFA/strong account protection for administrators. This console has no service-role key. Test role separation and audit behavior on staging before production.
