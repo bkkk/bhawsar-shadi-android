@@ -29,7 +29,7 @@ internal fun ChangePasswordScreen(
 ) {
     val scope = rememberCoroutineScope()
     val userEmail = remember { SupabaseClientProvider.client.auth.currentUserOrNull()?.email.orEmpty() }
-    var currentPassword by remember { mutableStateOf("") }
+    var existingPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -42,8 +42,8 @@ internal fun ChangePasswordScreen(
         Text("Change password", style = MaterialTheme.typography.headlineSmall)
         Text("Account: $userEmail")
         OutlinedTextField(
-            value = currentPassword,
-            onValueChange = { currentPassword = it },
+            value = existingPassword,
+            onValueChange = { existingPassword = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Current password") },
             visualTransformation = PasswordVisualTransformation(),
@@ -66,7 +66,7 @@ internal fun ChangePasswordScreen(
             singleLine = true
         )
         Button(
-            enabled = !busy && userEmail.isNotBlank() && currentPassword.isNotBlank()
+            enabled = !busy && userEmail.isNotBlank() && existingPassword.isNotBlank()
                 && newPassword.length >= 12 && confirmPassword.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
             onClick = {
@@ -76,14 +76,14 @@ internal fun ChangePasswordScreen(
                     try {
                         require(newPassword.length >= 12) { "Use at least 12 characters for the new password." }
                         require(newPassword == confirmPassword) { "New password and confirmation do not match." }
-                        require(newPassword != currentPassword) { "Choose a password different from the current password." }
+                        require(newPassword != existingPassword) { "Choose a password different from the current password." }
 
                         val client = SupabaseClientProvider.client
                         client.auth.updateUser {
                             password = newPassword
-                            currentPassword = currentPassword
+                            currentPassword = existingPassword
                         }
-                        currentPassword = ""
+                        existingPassword = ""
                         newPassword = ""
                         confirmPassword = ""
                         message = "Password changed successfully."
