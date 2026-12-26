@@ -40,7 +40,19 @@ private data class MyProfileSummary(
     @SerialName("profile_status") val profileStatus: String,
     val community: String? = null,
     val city: String? = null,
-    @SerialName("is_verified") val isVerified: Boolean = false
+    @SerialName("is_verified") val isVerified: Boolean = false,
+    val hiddenFromDiscovery: Boolean = false
+)
+
+@Serializable
+private data class ProfileVisibility(
+    @SerialName("hidden_from_discovery") val hiddenFromDiscovery: Boolean
+)
+
+@Serializable
+private data class SetProfileVisibilityArgs(
+    @SerialName("p_profile_id") val profileId: String,
+    @SerialName("p_hidden") val hidden: Boolean
 )
 
 @Composable
@@ -63,7 +75,15 @@ fun BhawsarApp() {
             signedIn = client.auth.currentUserOrNull() != null
             if (signedIn) {
                 val profiles = client.postgrest.rpc("get_my_profiles").decodeList<MyProfileSummary>()
-                profile = profiles.firstOrNull()
+                val first = profiles.firstOrNull()
+                profile = if (first == null) {
+                    null
+                } else {
+                    val visibility = client.postgrest["profiles"].select {
+                        filter { eq("id", first.profileId) }
+                    }.decodeSingle<ProfileVisibility>()
+                    first.copy(hiddenFromDiscovery = visibility.hiddenFromDiscovery)
+                }
             } else profile = null
         } catch (e: Exception) { message = e.message ?: "Could not connect to Supabase." }
         finally { loading = false }
@@ -170,6 +190,35 @@ fun BhawsarApp() {
                                     onClick = { managingPhotos = true },
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text("Manage photos") }
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                SupabaseClientProvider.client.rpcWithParams(
+                                                    "set_my_profile_discovery_visibility",
+                                                    SetProfileVisibilityArgs(current.profileId, !current.hiddenFromDiscovery)
+                                                )
+                                                message = if (current.hiddenFromDiscovery) {
+                                                    "Your profile is visible in discovery again."
+                                                } else {
+                                                    "Your profile is hidden from discovery. You can still use the app."
+                                                }
+                                                refreshAccount()
+                                            } catch (error: Exception) {
+                                                message = error.message ?: "Could not change discovery visibility."
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(if (current.hiddenFromDiscovery) "Show my profile in discovery" else "Hide my profile")
+                                }
+                                Text(
+                                    if (current.hiddenFromDiscovery) "Your profile is hidden from other members, but your account and chats remain available."
+                                    else "Your profile is currently eligible to appear in discovery.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(message, style = MaterialTheme.typography.bodySmall)
                                 androidx.compose.material3.TextButton(onClick = {
                                     scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
                                 }) { Text("Sign out") }
