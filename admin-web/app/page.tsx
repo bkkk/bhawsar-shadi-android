@@ -385,7 +385,7 @@ export default function AdminHome() {
               try { const value=JSON.parse(settingJson); void action("admin_set_platform_setting", { p_setting_key:settingKey,p_setting_value:value }); }
               catch { setError("Enter valid JSON for the setting value."); }
             }}>Save platform setting</button>
-            <small>Enter a JSON value only after deciding the policy. Examples: registration {"mode":"approval_required"}; discovery {"mode":"bhawsar_only"} or {"mode":"all"}; retention 365. Invite-only mode is not implemented yet. Discovery remains disabled until a policy is saved.</small>
+            <small>Enter a JSON value only after deciding the policy. Use approval-required or open registration; select Bhawsar-only or all-communities discovery; enter chat retention as a number of days. Invite-only mode is not implemented yet. Discovery remains disabled until a policy is saved.</small>
           </article>
         )}
 
