@@ -43,6 +43,8 @@ internal fun ProfileSetupScreen(
 ) {
     val scope = rememberCoroutineScope()
     var displayName by remember { mutableStateOf("") }
+    var profileFor by remember { mutableStateOf("self") }
+    var profileForMenu by remember { mutableStateOf(false) }
     var gender by remember { mutableStateOf("woman") }
     var genderMenu by remember { mutableStateOf(false) }
     var age by remember { mutableStateOf("") }
@@ -59,6 +61,14 @@ internal fun ProfileSetupScreen(
     ) {
         Text("Create your matrimonial profile", style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(displayName, { displayName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") }, singleLine = true)
+        Column {
+            TextButton(onClick = { profileForMenu = true }) { Text("Profile created for: $profileFor") }
+            DropdownMenu(expanded = profileForMenu, onDismissRequest = { profileForMenu = false }) {
+                listOf("self", "son", "daughter", "brother", "sister", "relative").forEach { value ->
+                    DropdownMenuItem(text = { Text(value) }, onClick = { profileFor = value; profileForMenu = false })
+                }
+            }
+        }
         Column {
             TextButton(onClick = { genderMenu = true }) { Text("Gender: $gender") }
             DropdownMenu(expanded = genderMenu, onDismissRequest = { genderMenu = false }) {
@@ -92,7 +102,7 @@ internal fun ProfileSetupScreen(
                                 community = community.trim().ifBlank { "Bhawsar" },
                                 city = city.trim().ifBlank { null },
                                 state = state.trim().ifBlank { null },
-                                profileFor = "self"
+                                profileFor = profileFor
                             )
                         )
                         message = "Profile submitted for review."
