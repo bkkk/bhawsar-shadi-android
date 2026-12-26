@@ -1,27 +1,28 @@
-# Bhawsar Shadi Android starter
+# Bhawsar Shadi Android
 
-Native Android project using Kotlin and Jetpack Compose. Open the \`android/\` folder in Android Studio.
+Native Android app built with Kotlin, Jetpack Compose and Supabase.
 
-## Included now
-- Compose application shell and bottom navigation.
-- Swipe discovery card prototype with expandable details.
-- “Interested” and “Uninterested” UI actions.
-- A local “My decisions” list that lets the user change a previous decision in either direction.
-- Supabase Auth, PostgREST, Storage, Realtime and Functions dependencies.
+## Current implementation
+- Supabase Kotlin 3.9.0 client with PKCE auth and Android deep-link handling.
+- Email/password sign-up and sign-in.
+- Google OAuth code path (requires provider credentials in Supabase first).
+- Adult profile creation through the owner-bound `create_my_profile` RPC. New profiles stay in draft for admin review.
+- Live discovery via the `discover_profiles` RPC.
+- Interested / Uninterested decisions via the transactional `record_swipe` RPC.
+- No service-role key or database password is included in the app.
 
-## Not connected yet
-Cards and decisions are **local demo state only**. They are not loaded from Supabase and do not create a real match. Login, profile onboarding, real photos, server RPC repositories, mutual matches and chat are the next implementation phases. Matches, Chats and Profile are placeholder screens.
+## Configure a local build
+1. Copy `local.properties.example` to `local.properties` inside this folder.
+2. Fill in `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+3. Open the `android/` directory in Android Studio or run `gradle -p android assembleDebug`.
 
-## Build configuration
-The starter targets JDK 17, AGP 9.5.0, Gradle 9.6.0, Kotlin 2.2.21, Compose BOM 2026.09.00, Supabase Kotlin 3.5.0 and Ktor 3.6.3. Verify compatibility with the current Android Studio toolchain before upgrading.
+Use only the Supabase publishable key in the Android app. Do not add a secret/service-role key here.
 
-Add these Gradle properties in your user-level \`~/.gradle/gradle.properties\` or pass them on the command line:
+## Authentication configuration still required
+Add `bhawsarshadi://login-callback` to Supabase Auth > URL Configuration > Redirect URLs. Email/password auth is available when the Email provider is enabled. Google sign-in requires creating a Google OAuth web client and adding its client ID and secret in Supabase Auth > Providers > Google. The Android package is `com.bhawsarshadi.app`.
 
-\`\`\`properties
-SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
-\`\`\`
+## Profile approval and discovery
+The app creates draft profiles. A Super Admin must be bootstrapped for the first administrator and approve a profile before discovery. The discovery policy is intentionally left as `not_configured` until the product owner selects the community access rule.
 
-Only the publishable key may be present in a mobile build. Never add a service-role key, database password, FCM service-account file or OAuth client secret.
-
-The Supabase project must have the migrations applied and the discovery policy configured before live discovery can work. This starter has not applied any migration to a live project.
+## Build
+GitHub Actions builds a debug APK on pushes affecting `android/`. It uses placeholder Supabase build values solely so compilation does not require committing credentials. The APK is a debug artifact, not a Play Store signed release.
