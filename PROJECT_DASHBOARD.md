@@ -1,0 +1,124 @@
+# Bhawsar Shadi — Project Dashboard
+
+**Last verified:** 26 December 2026 (Asia/Kolkata)  
+**Repository:** https://github.com/bkkk/bhawsar-shadi-android  
+**Default branch:** `main`  
+**Pilot target:** Closed Bhawsar-community pilot, approximately 400 profiles  
+**Current release posture:** Implementation in progress — **not ready for public launch**
+
+> This dashboard is the project status source of truth. Each implementation, configuration change, decision, test result, blocker and owner action must be recorded in `production/WORKFLOW_LOG.md` and reflected here.
+
+## Executive status
+
+| Area | Status | Verified position |
+|---|---|---|
+| Android application | Build passed; device QA pending | Latest known debug APK build #62 passed; debug only, not Play Store signed |
+| GitHub source / CI | Connected | Repository accessible through GitHub MCP |
+| Supabase backend | Connected / healthy | Project `bhawsar-shadi`, Mumbai, PostgreSQL 17, ACTIVE_HEALTHY |
+| Database migrations | Applied | 28 history rows; 27 unique migration files (migration 019 recorded twice) |
+| Bhawsar-only policy | Configured | Registration and discovery policy set to `bhawsar_only` |
+| Admin bootstrap | Complete | First Super Admin bootstrap completed; do not rerun |
+| Admin web console | Build passed; deployment blocked | Vercel team exists, but Vercel GitHub integration must be installed before repo import |
+| Google sign-in | Owner setup in progress | Owner reports Google Cloud project created; Web OAuth client and Supabase provider setup not yet verified |
+| Firebase / FCM | Not connected | Firebase MCP/plugin not installed; FCM code and server sender not implemented |
+| Staging | Not created | No staging project/branch; branch creation cost approval not completed |
+| Security acceptance | Incomplete | 30 authenticated-callable SECURITY DEFINER functions remain flagged; two-account role tests outstanding |
+| Privacy / legal / safety | Draft only | Contact details, retention policy and legal review outstanding |
+| Play Store release | Not started | Release signing, AAB and closed testing outstanding |
+
+## Live service connections
+
+### GitHub
+- MCP: **Available**
+- Repository: `bkkk/bhawsar-shadi-android`
+- Default branch: `main`
+- Repository access includes push/admin permissions.
+
+### Supabase
+- MCP: **Available**
+- Project: `bhawsar-shadi`
+- Project ref: `skpllabqjtapfooeygsk`
+- Region: `ap-south-1` (Mumbai)
+- Status: `ACTIVE_HEALTHY`
+- Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
+- Active Edge Functions: authenticated `delete-account` only.
+- Current database contains no pilot profiles/matches/messages in the last recorded baseline; re-check counts before onboarding.
+
+### Vercel
+- MCP: **Available**
+- Team found: `Bhawsar Shadi` (Hobby plan)
+- No Vercel project named for this app was found.
+- Attempted repository-linked project creation for `admin-web`; Vercel rejected it because the **Vercel GitHub integration is not installed**.
+- Required: install/authorize Vercel's GitHub integration for `bkkk/bhawsar-shadi-android`, then retry linking the repository with root directory `admin-web`.
+- Do not add service-role keys or private credentials to Vercel browser environment variables.
+
+### Google Cloud / Google OAuth
+- Google Cloud Console project: owner reports it has now been created; exact project ID and OAuth client have not been verified through an MCP connector.
+- Google Cloud management MCP: **Not available in this ChatGPT connection**.
+- Required manual work:
+  1. Google Auth Platform → Branding/Audience; app name Bhawsar Shadi, audience External; add owner account as test user while in Testing.
+  2. Clients → Create client → Web application.
+  3. Authorized redirect URI: `https://skpllabqjtapfooeygsk.supabase.co/auth/v1/callback` (confirm exact value on Supabase Google provider page).
+  4. Enter Web Client ID and Client Secret in Supabase → Authentication → Sign In / Providers → Google.
+  5. Add `bhawsarshadi://login-callback` to Supabase Auth → URL Configuration → Additional Redirect URLs.
+  6. Never paste the Client Secret into chat, Android code, GitHub or public environment variables.
+- Detailed guide: [GOOGLE_AUTH_SETUP.md](GOOGLE_AUTH_SETUP.md)
+
+### Firebase / FCM
+- Firebase connector/plugin: **Not installed / no Firebase MCP tools available**.
+- Owner action: connect Firebase app through ChatGPT Settings → Apps if available.
+- Manual fallback: create/select Firebase project, add Android app package `com.bhawsarshadi.app`, download `google-services.json` into `android/app/` locally, then configure trusted server credentials only in Supabase Edge Function secrets.
+- FCM app code and trusted server sender remain unimplemented.
+- Guide: [FIREBASE_FCM_SETUP.md](FIREBASE_FCM_SETUP.md)
+
+## Product implementation snapshot
+
+### Android member experience
+- Email/password authentication and browser-based Google OAuth code path (Google provider setup pending).
+- Adult self/family-managed profiles with explicit family consent.
+- Profile editor and partner preferences.
+- Two-way preference filtering (age, height, gender, marital status, community/sub-community, location, education, occupation and income).
+- Search by name/keyword, age and city; paginated discovery.
+- Interested / Uninterested decisions; one-sided likes private; mutual match required for chat.
+- Private photo upload/management, moderation state, visibility and signed previews.
+- Report, block, hide-from-discovery and typed account deletion.
+- Realtime chat subscriptions; physical two-account/device tests outstanding.
+
+### Admin experience
+- Next.js admin console in `admin-web/`.
+- Profile, swipe, match, conversation, report, photo moderation, restrictions, admin roles, audit and settings areas.
+- Support Admin is restricted from chat content; Moderator/Super Admin chat access is reason-bound and audited.
+- First Super Admin exists and can sign in after deployment.
+- Latest known admin CI passed; Vercel deployment not completed.
+
+## Database and security snapshot
+
+- 28 migration history rows; 27 unique migration files.
+- Six SECURITY DEFINER authorization helper implementations moved into a non-exposed `private` schema; public wrappers are SECURITY INVOKER.
+- Current Supabase security advisor: **30** authenticated-callable SECURITY DEFINER functions flagged; six RLS-enabled internal tables with no direct policies (direct client access is denied by default); leaked-password protection disabled on Free plan.
+- No critical advisor issue was returned in the previous verified snapshot. This is **not** a security certification.
+- Set Auth password minimum length to at least 8 and require upper/lower/digit/symbol in Supabase Auth settings as a Free-plan mitigation.
+- Perform role-by-role and ownership testing before onboarding users; do not blindly revoke required application RPCs.
+
+## Immediate next actions
+
+| Priority | Action | Owner | Exit evidence |
+|---|---|---|---|
+| P0 | Install Vercel GitHub integration for the repository | Owner | Vercel can import repo |
+| P0 | Create Web OAuth client and configure Google in Supabase | Owner | Google browser sign-in returns to app and Auth user appears |
+| P0 | Add Android deep-link redirect allow-list in Supabase | Owner | `bhawsarshadi://login-callback` saved |
+| P1 | Connect Firebase and add Android app | Owner | Firebase app registered; config file available locally |
+| P1 | Implement FCM token lifecycle and trusted Edge Function sender | Engineering | Token registration and test push verified |
+| P1 | Create staging backend / branch after cost review | Owner + Engineering | Separate test environment exists |
+| P1 | Create two independent test users and moderator/support test accounts | Owner | Role matrix can be executed |
+| P1 | Test all 30 flagged SECURITY DEFINER RPCs for ownership/role enforcement | Engineering | Test evidence and remediation list |
+| P1 | Set password policy and decide retention period | Owner | Auth settings and retention decision documented |
+| P2 | Complete privacy, terms, community safety and grievance contacts | Owner / legal reviewer | Approved published documents |
+| P2 | Physical device QA, signed AAB and Play closed test | Engineering / Owner | Release acceptance checklist passed |
+
+## Cost and safety guardrails
+- Current Supabase organization is on Free plan. Do not create paid resources or staging branches without showing the cost and obtaining owner approval.
+- Vercel team currently reports Hobby plan; check deployment protections and usage before production use.
+- Never commit Supabase service-role keys, database passwords, OAuth Client Secrets, FCM service-account keys or real member data.
+- Do not onboard real members until matching, chat authorization, photo privacy, admin roles and account deletion pass on staging.
+- Keep the pilot restricted to Bhawsar community registration/discovery as configured.
