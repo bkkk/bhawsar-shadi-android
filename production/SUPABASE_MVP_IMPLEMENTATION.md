@@ -121,7 +121,7 @@ The Android source in `android/` now includes:
 
 ## Admin console status
 
-The Next.js console now includes Supabase email/password login, active role checking, profile/match/swipe/report/photo/restriction/admin/audit/settings views and audited chat review. Profile create and moderation actions call role-checked RPCs. The admin typecheck and production build workflow passed on 26 December 2026. The console is not deployed; hosting still needs a Vercel connection and environment variables.
+The Next.js console now includes Supabase email/password login, active role checking, profile/match/swipe/report/photo/restriction/admin/audit/settings views and audited chat review. Profile create and moderation actions call role-checked RPCs. The admin typecheck and production build workflow passed on 26 December 2026. The console is not deployed; follow `production/ADMIN_VERCEL_DEPLOYMENT.md` after connecting the owner's Vercel account.
 
 The first Super Admin must be bootstrapped manually for a real, existing Auth user using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`. Never expose public self-promotion to admin.
 
