@@ -63,3 +63,15 @@ Never record secrets, passwords, OAuth client secrets, private keys, service-rol
 - Dashboard commit: `a514fd0a6f274566e5f0e284889631fa4fe07823`.
 - Workflow log commit: `a0c79b87adb0f7d26c2e2fbbdb4b113f2a221282`.
 - Production README link commit: `b85f2f4bbdfe5cc4c58eefe4d1e2a44a702feab7`.
+
+## 26 December 2026 — Vercel GitHub integration connected; admin deployment started
+- After the owner installed/authorized Vercel's GitHub integration, repository linking succeeded.
+- Created Vercel project `bhawsar-shadi-admin`, project id `prj_Fo3kwjcmO155H0C6cjYOllsJG9n2`, team `Bhawsar Shadi`, repository `bkkk/bhawsar-shadi-android`, root directory `admin-web`.
+- Added production-only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` variables using the project's public publishable key. No service-role key or secret was added.
+- Triggered production redeployment from main commit `c9c80c78465b27c12065f7d76eeeca9332547a84`.
+- Latest status lookup: `BUILDING`; deployment URL: https://bhawsar-shadi-admin-o6isy3909-bhawsar-shadi.vercel.app. Do not mark deployed/ready until Vercel reports READY and the admin sign-in test passes.
+
+## 26 December 2026 — Google Cloud MFA access gate
+- Owner shared screenshots showing Google Cloud project selector `Bhawsar Shadi` and message “Google Cloud access blocked” requiring 2-Step Verification (MFA).
+- Guidance: enable 2-Step Verification on the same Google account, allow a few minutes for propagation, refresh Cloud Console.
+- This is an account access requirement; OAuth credentials and Supabase Google provider setup remain pending.
