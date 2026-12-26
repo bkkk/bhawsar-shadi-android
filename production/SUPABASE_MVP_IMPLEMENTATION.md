@@ -113,7 +113,7 @@ The Android source in `android/` now includes:
 - Photo manager for compressed JPEG upload to private Storage, at most five photos, pending moderation display, per-photo privacy and approved-primary selection. Discovery uses expiring signed URLs for approved primary photos.
 - Report and Block actions directly from discovery; database policies verify reporter/blocker ownership and blocking ends active matches.
 - Owner-controlled reversible hide-from-discovery toggle; hidden profiles are filtered server-side.
-- Realtime publication is enabled for messages/matches/conversations; chat subscriptions are being validated in the current Android build.
+- Realtime publication is enabled for messages/matches/conversations; chat subscriptions compile in CI; physical-device delivery tests remain outstanding.
 - No service-role key or database password is placed in the client.
 
 **Not complete:** hide-profile/delete-account UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
