@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -21,10 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 private enum class MainTab(val label: String) {
     DISCOVER("Discover"), DECISIONS("My decisions"), MATCHES("Matches"),
@@ -64,6 +69,9 @@ fun BhawsarApp() {
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
     var editingProfile by remember { mutableStateOf(false) }
     var managingPhotos by remember { mutableStateOf(false) }
+    var confirmDeleteAccount by remember { mutableStateOf(false) }
+    var deletionConfirmation by remember { mutableStateOf("") }
+    var deletingAccount by remember { mutableStateOf(false) }
     var conversationId by remember { mutableStateOf("") }
     var conversationName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -222,6 +230,71 @@ fun BhawsarApp() {
                                 androidx.compose.material3.TextButton(onClick = {
                                     scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
                                 }) { Text("Sign out") }
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        deletionConfirmation = ""
+                                        confirmDeleteAccount = true
+                                    }
+                                ) { Text("Delete account", color = MaterialTheme.colorScheme.error) }
+                                if (confirmDeleteAccount) {
+                                    AlertDialog(
+                                        onDismissRequest = {
+                                            if (!deletingAccount) confirmDeleteAccount = false
+                                        },
+                                        title = { Text("Permanently delete your account?") },
+                                        text = {
+                                            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                                Text(
+                                                    "This permanently deletes your login, all profiles managed by this account, " +
+                                                        "matches, chats, decisions and profile photo records. The server will also remove private photos. " +
+                                                        "This cannot be undone."
+                                                )
+                                                Text("Type DELETE to confirm.")
+                                                OutlinedTextField(
+                                                    value = deletionConfirmation,
+                                                    onValueChange = { deletionConfirmation = it.take(10) },
+                                                    label = { Text("Confirmation") },
+                                                    singleLine = true,
+                                                    enabled = !deletingAccount
+                                                )
+                                            }
+                                        },
+                                        confirmButton = {
+                                            Button(
+                                                enabled = !deletingAccount && deletionConfirmation == "DELETE",
+                                                onClick = {
+                                                    scope.launch {
+                                                        deletingAccount = true
+                                                        try {
+                                                            SupabaseClientProvider.client.functions.invoke(
+                                                                function = "delete-account",
+                                                                body = buildJsonObject {
+                                                                    put("confirmation", "DELETE")
+                                                                }
+                                                            )
+                                                            confirmDeleteAccount = false
+                                                            SupabaseClientProvider.client.auth.signOut()
+                                                            signedIn = false
+                                                            profile = null
+                                                            message = "Your account has been deleted."
+                                                        } catch (error: Exception) {
+                                                            message = error.message ?: "Account deletion failed. Your session is still active."
+                                                        } finally {
+                                                            deletingAccount = false
+                                                            deletionConfirmation = ""
+                                                        }
+                                                    }
+                                                }
+                                            ) { Text(if (deletingAccount) "Deleting…" else "Delete permanently") }
+                                        },
+                                        dismissButton = {
+                                            androidx.compose.material3.TextButton(
+                                                enabled = !deletingAccount,
+                                                onClick = { confirmDeleteAccount = false }
+                                            ) { Text("Cancel") }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
