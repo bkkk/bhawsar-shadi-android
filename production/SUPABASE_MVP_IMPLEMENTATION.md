@@ -46,7 +46,7 @@ Do not deploy the legacy AWS/NestJS experiment in parallel. Supabase is the sele
 
 ## Database migrations
 
-Apply SQL in timestamp order to a disposable staging project first:
+Migrations originally authored in the repository and follow-on hardening migrations have been applied to the connected `bhawsar-shadi` project. This was an empty project; no user profiles or matches existed. Before onboarding users, repeat validation on a separate staging project or branch and run the RLS/security test matrix below. Applied migration names:
 
 1. 20261225000100_initial_schema.sql — foundational profiles, private data, photos, preferences, reports, chat and legacy interest structures.
 2. 20261225000200_interest_rpcs.sql — legacy interest RPCs (retired by migration 007).
@@ -57,10 +57,15 @@ Apply SQL in timestamp order to a disposable staging project first:
 7. 20261225000700_retire_legacy_interest_flow.sql — preserve accepted historical interests as reciprocal matches and disable the old accept/decline model.
 8. 20261225000800_match_reads_and_policy_hardening.sql — participant-only match reads, owner-safe profile/photo access and the user's match-list RPC.
 9. 20261225000900_block_and_suspension_chat_safety.sql — end active matches when a participant blocks or a profile is suspended; disable their chat.
+10. 20261226001000_revoke_trigger_function_execute.sql — remove direct client execution from internal trigger functions.
+11. 20261226001100_create_my_profile_rpc.sql — authenticated owner-bound profile creation (later hardened by 014).
+12. 20261226001200_admin_console_read_apis.sql — audited admin list reads for pending photos, admin users and platform settings.
+13. 20261226001300_hide_chat_history_after_match_end.sql — participants cannot read chat history after a match ends.
+14. 20261226001400_enforce_registration_policy.sql — block profile creation until registration policy is configured and revoke direct profile insert privileges.
 
-Migration 008 also grants narrowly scoped SELECT privileges only where participant/owner RLS policies permit access; discovery and private decisions remain behind allow-list RPCs.
+Migration 008 grants narrow reads only where owner/participant RLS permits access; discovery and private decisions remain behind allow-list RPCs.
 
-These are implementation migrations, not yet proven production migrations. Apply and test them on staging before any real data is used. Review SQL semantics, RLS, function grants, edge cases, concurrency and rollback strategy.
+The migrations are applied to a currently empty project, but this is not a production security certification. Run the two-account and admin-role test matrix on a separate staging project before real users are onboarded. Review SECURITY DEFINER warnings, SQL semantics, RLS, storage access, edge cases, concurrency and rollback strategy.
 
 ## Core database rules
 
@@ -77,20 +82,32 @@ These are implementation migrations, not yet proven production migrations. Apply
 - Private contact fields, exact DOB and private notes must never be returned by discovery.
 - No client app may hold a service-role key, database password, FCM credential or OAuth client secret.
 
-## Android starter status
+## Connected Supabase project status (26 December 2026)
 
-A new Gradle/Compose starter is under android/:
-- Compose entry point and bottom navigation.
-- Discovery card prototype with expandable detail.
-- Interested / Uninterested sample actions.
-- Local My decisions UI that toggles a previous choice in either direction.
-- Supabase Kotlin dependencies are declared.
+The initial Supabase project has been created in the Mumbai region:
+- Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
+- Fourteen migrations are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- The private `profile-photos` Storage bucket exists.
+- Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
+- Registration and discovery policies remain `not_configured`. New profiles and discovery stay blocked until the owner chooses the policy.
 
-**Not connected yet:** these cards and decisions use local demo state only. Auth, profile onboarding, live discovery, Supabase RPC repository, photo signed URLs, match feed, Realtime chat, FCM and account deletion are not implemented in Android yet. Matches, Chats and Profile tabs are placeholders. No build or device test has been reported.
+## Android implementation status
+
+The Android source in `android/` now includes:
+- Supabase Kotlin client with PKCE setup and Android callback handling.
+- Email/password sign-up and sign-in; Google OAuth code path (provider setup remains outstanding).
+- Adult profile creation for self or family-managed profiles using `create_my_profile`; profiles remain draft for moderation.
+- Live discovery and private Interested/Uninterested decisions through database RPCs.
+- Decision history with reversible choices, active mutual-match list and chat screens.
+- No service-role key or database password is placed in the client.
+
+**Not complete:** partner-preference editing/filter UI, full profile editing, photo upload and signed-photo display, block/report/hide/delete UI, push notifications, chat Realtime subscription and device acceptance testing. The Android CI compile has exposed and is working through Kotlin SDK integration issues; do not treat an APK as available until the latest Actions run succeeds and its artifact is verified.
 
 ## Admin console status
 
-admin-web/README.md defines the separate admin console requirements and RPC contract. The Next.js UI, server-side session integration, hosting and admin bootstrap are still to be implemented. The first Super Admin must be provisioned securely for an existing Supabase Auth user; never expose public self-promotion to admin.
+The Next.js console now includes Supabase email/password login, active role checking, profile/match/swipe/report/photo/restriction/admin/audit/settings views and audited chat review. Profile create and moderation actions call role-checked RPCs. The admin typecheck and production build workflow passed on 26 December 2026. The console is not deployed; hosting still needs a Vercel connection and environment variables.
+
+The first Super Admin must be bootstrapped manually for a real, existing Auth user using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`. Never expose public self-promotion to admin.
 
 ## Delivery phases
 
