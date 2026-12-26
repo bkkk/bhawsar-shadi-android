@@ -82,7 +82,7 @@ internal fun LiveDiscoverScreen(profileId: String) {
 
     suspend fun loadProfiles() {
         try {
-            profiles = SupabaseClientProvider.client.postgrest.rpc(
+            profiles = SupabaseClientProvider.client.rpcWithParams(
                 "discover_profiles",
                 DiscoverParams(viewerProfileId = profileId)
             ).decodeList<DiscoverProfile>()
@@ -142,7 +142,7 @@ internal fun LiveDiscoverScreen(profileId: String) {
                         scope.launch {
                             busy = true
                             try {
-                                SupabaseClientProvider.client.postgrest.rpc(
+                                SupabaseClientProvider.client.rpcWithParams(
                                     "record_swipe",
                                     RecordSwipeParams(profileId, profile.profileId, "uninterested")
                                 ).decodeAs<SwipeResult>()
@@ -161,7 +161,7 @@ internal fun LiveDiscoverScreen(profileId: String) {
                         scope.launch {
                             busy = true
                             try {
-                                val result = SupabaseClientProvider.client.postgrest.rpc(
+                                val result = SupabaseClientProvider.client.rpcWithParams(
                                     "record_swipe",
                                     RecordSwipeParams(profileId, profile.profileId, "interested")
                                 ).decodeAs<SwipeResult>()
