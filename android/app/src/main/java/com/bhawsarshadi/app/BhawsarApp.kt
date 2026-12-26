@@ -5,6 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -22,6 +30,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
@@ -45,6 +55,7 @@ private data class MyProfileSummary(
     val city: String? = null,
     @SerialName("profile_for") val profileFor: String = "self",
     @SerialName("is_verified") val isVerified: Boolean = false,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
     val hiddenFromDiscovery: Boolean = false
 )
 
@@ -71,6 +82,7 @@ fun BhawsarApp() {
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
     var editingProfile by remember { mutableStateOf(false) }
     var managingPhotos by remember { mutableStateOf(false) }
+    var changingPassword by remember { mutableStateOf(false) }
     var conversationId by remember { mutableStateOf("") }
     var conversationName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -204,8 +216,28 @@ fun BhawsarApp() {
                             NavigationBarItem(
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
-                                icon = { Text(tab.label.take(1)) },
-                                label = { Text(tab.label) }
+                                icon = {
+                                    Icon(
+                                        imageVector = when (tab) {
+                                            MainTab.DISCOVER -> Icons.Filled.Explore
+                                            MainTab.DECISIONS -> Icons.Filled.ThumbUp
+                                            MainTab.MATCHES -> Icons.Filled.Favorite
+                                            MainTab.CHATS -> Icons.Filled.ChatBubble
+                                            MainTab.PREFERENCES -> Icons.Filled.Tune
+                                            MainTab.PROFILE -> Icons.Filled.Person
+                                        },
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        tab.label,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 9.sp,
+                                        lineHeight = 10.sp
+                                    )
+                                }
                             )
                         }
                     }
@@ -239,6 +271,14 @@ fun BhawsarApp() {
                                 },
                                 onSignOut = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
                             )
+                            changingPassword -> ChangePasswordScreen(
+                                onSaved = {
+                                    changingPassword = false
+                                    message = "Your password has been updated."
+                                    scope.launch { refreshAccount() }
+                                },
+                                onCancel = { changingPassword = false }
+                            )
                             editingProfile -> ProfileEditorScreen(
                                 profileId = current.profileId,
                                 onSaved = {
@@ -270,6 +310,10 @@ fun BhawsarApp() {
                                     onClick = { managingPhotos = true },
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text("Manage photos") }
+                                Button(
+                                    onClick = { changingPassword = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Change password") }
                                 Button(
                                     onClick = {
                                         scope.launch {
