@@ -135,3 +135,28 @@
 - Owner screenshots show the selected Google Cloud project named `Bhawsar Shadi` and an access-blocked notice requiring 2-Step Verification (MFA).
 - Owner must enable 2-Step Verification on the Google account used for Cloud Console, wait a few minutes, refresh and retry.
 - This is an account-security gate, not an OAuth configuration error. No OAuth client or Supabase Google provider has been created/verified yet.
+
+
+## Verified updates — 26 December 2026 (latest)
+
+### Admin console deployment
+- Vercel production deployment is **READY**.
+- Production URL: https://bhawsar-shadi-admin.vercel.app
+- Live HTTP check: **200 OK**; the page renders the secure administrator sign-in form.
+- Production-only environment variables are configured: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Vercel SSO protection is now set to **Preview only**. Production sign-in is reachable by authorized moderators/support staff who are not Vercel team members. Preview deployments remain Vercel-SSO-protected.
+- The app requires an existing Supabase login and checks `has_admin_role` before granting console access. No open admin registration is present.
+- The console's login was not tested with the owner credentials; that remains an owner acceptance test.
+
+### Google OAuth client
+- Google Cloud project is confirmed by owner screenshots: project name `Bhawsar Shadi`, project ID `bhawsar-shadi`, project number `327834788670`.
+- Google Auth Platform branding/OAuth consent configuration was created; audience selected External and Testing mode is active.
+- One Web application OAuth client named `Bhawsar Shadi Supabase OAuth` was created and its callback URI was set to the Supabase OAuth callback.
+- Owner explicitly chose to keep the existing OAuth client unchanged. No credential values are stored in this repository/dashboard/workflow.
+- Supabase Google provider enablement and Android redirect allow-list are **not yet verified**. Complete these directly in Supabase Dashboard; do not paste the Client Secret into chat or commit it.
+
+### Push provider decision
+- Firebase ChatGPT plugin installation is **not required** to use Firebase Cloud Messaging.
+- Research confirms common push orchestration alternatives do not replace Android's transport: OneSignal requires an FCM service-account private key and Android Firebase config; Amazon SNS also requires FCM credentials for Android. Use native FCM directly through the Firebase/Google consoles to avoid an extra vendor/account and unnecessary integration complexity.
+- The Google Cloud project exists, but Firebase project registration, Android app registration, FCM credentials, Android SDK, token registration and server sender are still pending.
+- Current live counts: 1 Auth user, 1 active admin, 0 profiles, 0 matches, 0 messages, 0 device tokens.
