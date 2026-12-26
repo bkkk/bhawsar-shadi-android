@@ -17,12 +17,12 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Eighteen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+Twenty migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
 
 ## Repository areas
-- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. GitHub Actions run 51906150330 passed and uploaded the Partner Preferences debug APK artifact (expires 9 January 2027). Device testing and a signed release are still pending.
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android build run 51906738318 passed with the Profile Editor and Report/Block actions. The photo-manager build is currently validating. Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
-- `supabase/migrations/` — all fourteen migrations applied to the connected project.
+- `supabase/migrations/` — migrations and security hardening applied to the connected project.
 - `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
@@ -30,6 +30,10 @@ Eighteen migrations are applied to the newly created, currently empty database. 
 - Added an Android Partner Preferences screen for age/height ranges and preferred genders. Preferences are saved through an owner-checked RPC and feed the existing two-way discovery filter.
 - Added migration 015 to remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future-object defaults for the postgres migration role.
 - Added migration 016 for validated, owner-bound preference updates.
+- Added migration 018 and Android profile editing, preserving community, ownership and moderator-controlled fields.
+- Added migration 019 for owner-bound photo metadata and visibility controls, plus migration 020 for strict JPEG path validation and serialized photo-count enforcement.
+- Added Android photo upload/management with compression, a five-photo cap, moderation status, visibility selection and signed private previews; discovery displays approved primary photos.
+- Added Report and Block actions to discovery.
 
 ## Product and security rules
 - One-sided Interested decisions remain private.
@@ -49,6 +53,6 @@ Eighteen migrations are applied to the newly created, currently empty database. 
 6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
 ## Remaining release work
-Photo upload and signed access, block/report/hide/delete UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
+Hide-profile and delete-account UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
