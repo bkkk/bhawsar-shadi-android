@@ -17,7 +17,7 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Twenty-two migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 35 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
+Twenty-three migration history entries are applied (22 unique migration files; migration 019 was applied twice idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 35 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
 
 ## Repository areas
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51908604173 passed (run #54) and uploaded the latest debug APK. It includes Partner Preferences, Profile Editor, managed-family-profile switching, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027. Device testing and a signed release are still pending.
@@ -35,6 +35,7 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 - Added Android photo upload/management with compression, a five-photo cap, moderation status, visibility selection and signed private previews; discovery displays approved primary photos.
 - Added Report and Block actions to discovery.
 - Added managed-profile switcher and add-family-profile flow. New profiles are selected after submission and stay pending approval until reviewed.
+- Added migration 023 and an explicit adult-family-member permission checkbox; the backend rejects family-profile creation unless the confirmation is included.
 - Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime; app-side chat subscription compiles in CI.
 - Deployed authenticated `delete-account` Edge Function and added a typed DELETE confirmation action for all signed-in states (including pre-profile and draft accounts); real-user deletion testing remains outstanding.
 - Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
