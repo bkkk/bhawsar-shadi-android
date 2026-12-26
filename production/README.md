@@ -20,7 +20,7 @@
 Fourteen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
 
 ## Repository areas
-- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. CI build is still being validated; no APK should be considered available until the latest build artifact is confirmed.
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. GitHub Actions run 51902362856 passed and uploaded a debug APK artifact (expires 9 January 2027). Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
 - `supabase/migrations/` — all fourteen migrations applied to the connected project.
 - `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
