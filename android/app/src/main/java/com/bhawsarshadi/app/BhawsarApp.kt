@@ -51,6 +51,7 @@ fun BhawsarApp() {
     var profile by remember { mutableStateOf<MyProfileSummary?>(null) }
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
     var editingProfile by remember { mutableStateOf(false) }
+    var managingPhotos by remember { mutableStateOf(false) }
     var conversationId by remember { mutableStateOf("") }
     var conversationName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -142,8 +143,8 @@ fun BhawsarApp() {
                             selectedTab = MainTab.MATCHES
                         }
                         MainTab.PREFERENCES -> PartnerPreferencesScreen(current.profileId)
-                        MainTab.PROFILE -> if (editingProfile) {
-                            ProfileEditorScreen(
+                        MainTab.PROFILE -> when {
+                            editingProfile -> ProfileEditorScreen(
                                 profileId = current.profileId,
                                 onSaved = {
                                     editingProfile = false
@@ -151,19 +152,28 @@ fun BhawsarApp() {
                                 },
                                 onCancel = { editingProfile = false }
                             )
-                        } else Column(Modifier.padding(20.dp)) {
-                            Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
-                            Text("Age: ${current.age}")
-                            Text("Community: ${current.community ?: "Not set"}")
-                            Text("City: ${current.city ?: "Not set"}")
-                            Text("Status: ${current.profileStatus}")
-                            Button(
-                                onClick = { editingProfile = true },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("Edit profile") }
-                            androidx.compose.material3.TextButton(onClick = {
-                                scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
-                            }) { Text("Sign out") }
+                            managingPhotos -> ProfilePhotosScreen(
+                                profileId = current.profileId,
+                                onBack = { managingPhotos = false }
+                            )
+                            else -> Column(Modifier.padding(20.dp)) {
+                                Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
+                                Text("Age: ${current.age}")
+                                Text("Community: ${current.community ?: "Not set"}")
+                                Text("City: ${current.city ?: "Not set"}")
+                                Text("Status: ${current.profileStatus}")
+                                Button(
+                                    onClick = { editingProfile = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Edit profile") }
+                                Button(
+                                    onClick = { managingPhotos = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Manage photos") }
+                                androidx.compose.material3.TextButton(onClick = {
+                                    scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
+                                }) { Text("Sign out") }
+                            }
                         }
                     }
                 }
