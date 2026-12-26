@@ -52,12 +52,11 @@ Twenty-three migration history entries are applied (22 unique migration files; m
 ## Required owner setup before a pilot
 1. Add `bhawsarshadi://login-callback` to Supabase Auth redirect URLs.
 2. Create a normal Auth user, then bootstrap the first Super Admin using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`.
-3. Choose registration and discovery policies; invite-only registration is not yet implemented.
-4. Configure Google OAuth client credentials if Google sign-in is needed.
-5. Connect Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` before deploying the admin app.
-6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
+3. Configure Google OAuth client credentials if Google sign-in is needed.
+4. Follow `production/ADMIN_VERCEL_DEPLOYMENT.md` to deploy the admin app and configure its Supabase Auth URL.
+5. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
-See `production/PILOT_ACCEPTANCE_TEST_PLAN.md` for the staging security and end-to-end test matrix. `production/PRIVACY_POLICY_DRAFT.md`, `TERMS_DRAFT.md` and `COMMUNITY_GUIDELINES_DRAFT.md` are drafts only; complete contacts, retention periods and legal review before publishing.\n\n## Remaining release work
+See `production/ADMIN_VERCEL_DEPLOYMENT.md` for hosting steps and `production/PILOT_ACCEPTANCE_TEST_PLAN.md` for the staging security and end-to-end test matrix. `production/PRIVACY_POLICY_DRAFT.md`, `TERMS_DRAFT.md` and `COMMUNITY_GUIDELINES_DRAFT.md` are drafts only; complete contacts, retention periods and legal review before publishing.\n\n## Remaining release work
 FCM, retention jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety review, real-account deletion test and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
