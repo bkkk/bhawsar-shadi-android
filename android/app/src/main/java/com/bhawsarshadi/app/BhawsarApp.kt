@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -40,6 +43,7 @@ private data class MyProfileSummary(
     @SerialName("profile_status") val profileStatus: String,
     val community: String? = null,
     val city: String? = null,
+    @SerialName("profile_for") val profileFor: String = "self",
     @SerialName("is_verified") val isVerified: Boolean = false,
     val hiddenFromDiscovery: Boolean = false
 )
@@ -61,6 +65,9 @@ fun BhawsarApp() {
     var loading by remember { mutableStateOf(true) }
     var signedIn by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<MyProfileSummary?>(null) }
+    var managedProfiles by remember { mutableStateOf<List<MyProfileSummary>>(emptyList()) }
+    var selectedProfileId by remember { mutableStateOf<String?>(null) }
+    var addingProfile by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
     var editingProfile by remember { mutableStateOf(false) }
     var managingPhotos by remember { mutableStateOf(false) }
@@ -74,17 +81,28 @@ fun BhawsarApp() {
             val client = SupabaseClientProvider.client
             signedIn = client.auth.currentUserOrNull() != null
             if (signedIn) {
-                val profiles = client.postgrest.rpc("get_my_profiles").decodeList<MyProfileSummary>()
-                val first = profiles.firstOrNull()
-                profile = if (first == null) {
-                    null
-                } else {
-                    val visibility = client.postgrest["profiles"].select {
-                        filter { eq("id", first.profileId) }
-                    }.decodeSingle<ProfileVisibility>()
-                    first.copy(hiddenFromDiscovery = visibility.hiddenFromDiscovery)
+                val fetchedProfiles = client.postgrest.rpc("get_my_profiles").decodeList<MyProfileSummary>()
+                val enrichedProfiles = fetchedProfiles.map { item ->
+                    try {
+                        val visibility = client.postgrest["profiles"].select {
+                            filter { eq("id", item.profileId) }
+                        }.decodeSingle<ProfileVisibility>()
+                        item.copy(hiddenFromDiscovery = visibility.hiddenFromDiscovery)
+                    } catch (_: Exception) {
+                        item
+                    }
                 }
-            } else profile = null
+                managedProfiles = enrichedProfiles
+                val chosen = enrichedProfiles.firstOrNull { it.profileId == selectedProfileId }
+                    ?: enrichedProfiles.firstOrNull { it.profileStatus == "active" }
+                    ?: enrichedProfiles.firstOrNull()
+                profile = chosen
+                selectedProfileId = chosen?.profileId
+            } else {
+                profile = null
+                managedProfiles = emptyList()
+                selectedProfileId = null
+            }
         } catch (e: Exception) { message = e.message ?: "Could not connect to Supabase." }
         finally { loading = false }
     }
@@ -108,28 +126,65 @@ fun BhawsarApp() {
         loading -> Text("Connecting to Bhawsar Shadi…", modifier = Modifier.padding(24.dp))
         !signedIn -> AuthScreen(onAuthenticated = { scope.launch { refreshAccount() } })
         profile == null -> ProfileSetupScreen(
-            onCreated = { scope.launch { refreshAccount() } },
+            onCreated = { newProfileId ->
+                selectedProfileId = newProfileId
+                scope.launch { refreshAccount() }
+            },
             onSignOut = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
         )
-        profile!!.profileStatus == "draft" -> {
+        profile!!.profileStatus == "draft" -> if (addingProfile) {
+            ProfileSetupScreen(
+                onCreated = { newProfileId ->
+                    addingProfile = false
+                    selectedProfileId = newProfileId
+                    scope.launch { refreshAccount() }
+                },
+                onSignOut = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
+            )
+        } else {
             Column(Modifier.fillMaxSize().padding(24.dp)) {
+                ProfileSwitcher(managedProfiles, profile!!.profileId) { selected ->
+                    selectedProfileId = selected.profileId
+                    profile = selected
+                }
                 Text("Profile submitted", style = MaterialTheme.typography.headlineSmall)
                 Text("Your profile is awaiting administrator review. Discovery starts after approval.")
                 Text("Name: ${profile!!.displayName}")
                 Text(message)
+                Button(onClick = { addingProfile = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Add another family profile")
+                }
                 AccountDeletionAction(onDeleted = {
                     signedIn = false
                     profile = null
+                    managedProfiles = emptyList()
+                    selectedProfileId = null
                 })
                 androidx.compose.material3.TextButton(
                     onClick = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
                 ) { Text("Sign out") }
             }
         }
-        profile!!.profileStatus != "active" -> {
+        profile!!.profileStatus != "active" -> if (addingProfile) {
+            ProfileSetupScreen(
+                onCreated = { newProfileId ->
+                    addingProfile = false
+                    selectedProfileId = newProfileId
+                    scope.launch { refreshAccount() }
+                },
+                onSignOut = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
+            )
+        } else {
             Column(Modifier.fillMaxSize().padding(24.dp)) {
+                ProfileSwitcher(managedProfiles, profile!!.profileId) { selected ->
+                    selectedProfileId = selected.profileId
+                    profile = selected
+                }
                 Text("Profile unavailable", style = MaterialTheme.typography.headlineSmall)
                 Text("Current status: ${profile!!.profileStatus}")
+                Button(onClick = { addingProfile = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Add another family profile")
+                }
                 AccountDeletionAction(onDeleted = {
                     signedIn = false
                     profile = null
@@ -157,6 +212,10 @@ fun BhawsarApp() {
                 }
             ) { insets ->
                 Column(Modifier.padding(insets)) {
+                    ProfileSwitcher(managedProfiles, current.profileId) { selected ->
+                        selectedProfileId = selected.profileId
+                        profile = selected
+                    }
                     when (selectedTab) {
                         MainTab.DISCOVER -> LiveDiscoverScreen(current.profileId)
                         MainTab.DECISIONS -> LiveDecisionsScreen(current.profileId)
@@ -172,6 +231,14 @@ fun BhawsarApp() {
                         }
                         MainTab.PREFERENCES -> PartnerPreferencesScreen(current.profileId)
                         MainTab.PROFILE -> when {
+                            addingProfile -> ProfileSetupScreen(
+                                onCreated = { newProfileId ->
+                                    addingProfile = false
+                                    selectedProfileId = newProfileId
+                                    scope.launch { refreshAccount() }
+                                },
+                                onSignOut = { scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() } }
+                            )
                             editingProfile -> ProfileEditorScreen(
                                 profileId = current.profileId,
                                 onSaved = {
@@ -186,6 +253,11 @@ fun BhawsarApp() {
                             )
                             else -> Column(Modifier.padding(20.dp)) {
                                 Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
+                                Text("Profile for: ${current.profileFor}")
+                                Button(
+                                    onClick = { addingProfile = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Add another family profile") }
                                 Text("Age: ${current.age}")
                                 Text("Community: ${current.community ?: "Not set"}")
                                 Text("City: ${current.city ?: "Not set"}")
@@ -233,12 +305,44 @@ fun BhawsarApp() {
                                 AccountDeletionAction(onDeleted = {
                                     signedIn = false
                                     profile = null
+                                    managedProfiles = emptyList()
+                                    selectedProfileId = null
                                     message = "Your account has been deleted."
                                 })
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ProfileSwitcher(
+    profiles: List<MyProfileSummary>,
+    selectedProfileId: String,
+    onSelect: (MyProfileSummary) -> Unit
+) {
+    if (profiles.size < 2) return
+    var expanded by remember { mutableStateOf(false) }
+    val selected = profiles.firstOrNull { it.profileId == selectedProfileId } ?: return
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        androidx.compose.material3.TextButton(onClick = { expanded = true }) {
+            Text("Managing: ${selected.displayName} · ${selected.profileFor}")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            profiles.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text("${item.displayName} · ${item.profileFor} · ${item.profileStatus}") },
+                    onClick = {
+                        expanded = false
+                        onSelect(item)
+                    }
+                )
             }
         }
     }
