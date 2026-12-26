@@ -107,3 +107,12 @@ Never record secrets, passwords, OAuth client secrets, private keys, service-rol
 - Owner: register the Android app in Firebase Console and obtain the FCM configuration files/credentials.
 - Engineering: implement FCM token lifecycle + trusted server sender only after credentials are supplied through the appropriate secure consoles.
 - Engineering/owner: two-account security tests, staging, retention policy, privacy/legal approval and signed release remain outstanding.
+
+
+## 26 December 2026 — Admin password recovery localhost redirect fix
+- Root cause: password recovery used `window.location.origin` for the Supabase `redirectTo`; when the request was made from the local dev server, the emailed recovery link returned to `http://localhost:3000`.
+- Updated `admin-web/app/page.tsx` to use the stable production redirect `https://bhawsar-shadi-admin.vercel.app/?mode=reset`.
+- Commit: `6e617369ae88438bcca1ab3f8da7a1283be0c583`.
+- Vercel production deployment `dpl_9MUkBizTnCag9VNPBWwtsJBYZ6Cx` reached **READY** on the stable production alias.
+- Owner action: set Supabase Auth Site URL to `https://bhawsar-shadi-admin.vercel.app` and add `https://bhawsar-shadi-admin.vercel.app/**` to allowed Redirect URLs. Resend the recovery email from the production dashboard; old emails retain the old localhost redirect.
+- End-to-end email click and password update must still be verified by the owner. No account password, admin role, or OAuth secret was changed.
