@@ -70,6 +70,7 @@ Migrations originally authored in the repository and follow-on hardening migrati
 20. 20261226002000_harden_photo_path_and_limit_concurrency.sql — tighten JPEG path validation and lock the owner profile while enforcing the five-photo limit. Migration 019 was applied idempotently twice; its functions and grants were replaced with the same definition.
 21. 20261226002100_enable_private_chat_realtime.sql — publish messages, matches and conversations only; existing SELECT RLS controls Realtime delivery.
 22. 20261226002200_owner_discovery_visibility_and_profile_update_lockdown.sql — add a reversible owner hide flag, filter hidden profiles from discovery, expose an owner-bound setter and revoke direct client UPDATE on profiles.
+23. 20261226002300_require_family_profile_consent.sql — require an explicit family-member permission attestation for profiles created for adult relatives and disable the old RPC overload.
 
 Migration 008 grants narrow reads only where owner/participant RLS permits access; discovery and private decisions remain behind allow-list RPCs.
 
@@ -94,7 +95,7 @@ The migrations are applied to a currently empty project, but this is not a produ
 
 The initial Supabase project has been created in the Mumbai region:
 - Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
-- Twenty-two migration entries are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- Twenty-three migration history entries are applied (22 unique migration files; migration 019 was applied twice idempotently), including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
 - The private `profile-photos` Storage bucket exists (3 MB cap; JPEG, PNG and WebP accepted). Owner-folder Storage policies and private signed URLs protect images. Photo metadata changes go through owner-checked RPCs; users cannot set moderator status or verification. Migration 022 also revokes direct client UPDATE on profiles; validated owner changes use `update_my_profile()` and the owner hide toggle RPC.
 - Migration 015 removed authenticated/anon TRUNCATE, REFERENCES and TRIGGER table privileges and tightened default grants for future objects created by the `postgres` migration role. The provider-controlled `supabase_admin` default ACL was not changed. Migration 017 cleared the three Auth RLS initplan performance warnings.
 - Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
@@ -105,7 +106,7 @@ The initial Supabase project has been created in the Mumbai region:
 The Android source in `android/` now includes:
 - Supabase Kotlin client with PKCE setup and Android callback handling.
 - Email/password sign-up and sign-in; Google OAuth code path (provider setup remains outstanding).
-- Adult profile creation for self or family-managed profiles using `create_my_profile`; one account can switch among managed profiles and add more family profiles; the RPC returns `profile_for`; all new profiles remain draft for moderation.
+- Adult profile creation for self or family-managed profiles using `create_my_profile`; one account can switch among managed profiles and add more family profiles; family profile creation requires explicit permission attestation recorded server-side; all new profiles remain draft for moderation.
 - Live discovery and private Interested/Uninterested decisions through database RPCs.
 - Decision history with reversible choices, active mutual-match list and chat screens.
 - Partner Preferences editor for minimum/maximum age and height plus preferred genders, saved through an owner-checked RPC; discovery already applies two-way compatibility.
