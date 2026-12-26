@@ -1,11 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse("").get()
-val supabasePublishableKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY").orElse("").get()
+// Android Studio stores local Supabase client settings in android/local.properties.
+// CI may override these values with Gradle -P properties.
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { input -> localProperties.load(input) }
+}
+
+val supabaseUrl = providers.gradleProperty("SUPABASE_URL")
+    .orElse(localProperties.getProperty("SUPABASE_URL", ""))
+    .get()
+val supabasePublishableKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY")
+    .orElse(localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", ""))
+    .get()
 
 android {
     namespace = "com.bhawsarshadi.app"
