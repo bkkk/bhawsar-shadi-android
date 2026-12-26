@@ -1,59 +1,49 @@
 # Bhawsar Shadi — implementation entry point
 
-## Production architecture
-
-Read [Production Architecture](./PRODUCTION_ARCHITECTURE.md) for the system boundary, roles, data model, privacy rules, environments and release gates.
-
-## Selected technology
-
+## Selected architecture
 - Android: Kotlin + Jetpack Compose
-- Authentication: Supabase Auth (email and Google)
-- Database/API: Supabase PostgreSQL, RLS and transactional RPC
-- Photos: private Supabase Storage
-- Chat: Supabase Realtime, only for active mutual matches
-- Server operations: Supabase Edge Functions
-- Push: Firebase Cloud Messaging from trusted server-side code
+- Authentication: Supabase Auth (email/password; Google OAuth setup pending)
+- Database/API: Supabase PostgreSQL, RLS and transactional RPCs
+- Photos: private Supabase Storage bucket
+- Chat: active-mutual-match-only database authorization; Realtime subscription still pending
+- Server operations: Supabase Edge Functions (not yet deployed)
+- Push: Firebase Cloud Messaging (not yet connected)
 - Admin: separate Next.js web console
 - Source/CI: GitHub and GitHub Actions
 
+## Live Supabase project
+- Project: `bhawsar-shadi`
+- Region: Mumbai (`ap-south-1`)
+- Project ref: `skpllabqjtapfooeygsk`
+- Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
+
+Fourteen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+
 ## Repository areas
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. CI build is still being validated; no APK should be considered available until the latest build artifact is confirmed.
+- `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
+- `supabase/migrations/` — all fourteen migrations applied to the connected project.
+- `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
+- `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
-- android/ — native Android Compose starter (currently demo/local state, not connected to Supabase).
-- admin-web/ — admin console requirements and backend contract (UI not built yet).
-- supabase/migrations/ — database schema and RPC migrations.
-- production/ — architecture and implementation plan.
-- production/backend/ — legacy AWS/NestJS exploration only; do not deploy in parallel.
+## Product and security rules
+- One-sided Interested decisions remain private.
+- Only reciprocal current Interested choices create a match.
+- Users can change Interested ↔ Uninterested.
+- Uninterested or blocking ends an active match and disables participant chat reads.
+- A later reciprocal like creates a new match and a new conversation.
+- Moderator/Super Admin chat review is audited and reason-bound; Support Admin cannot read chat content.
+- Registration and discovery policies are deliberately left `not_configured`. No public profile onboarding or discovery works until the owner selects a policy.
 
-## Database migrations
+## Required owner setup before a pilot
+1. Add `bhawsarshadi://login-callback` to Supabase Auth redirect URLs.
+2. Create a normal Auth user, then bootstrap the first Super Admin using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`.
+3. Choose registration and discovery policies; invite-only registration is not yet implemented.
+4. Configure Google OAuth client credentials if Google sign-in is needed.
+5. Connect Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` before deploying the admin app.
+6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
-Apply to a staging Supabase project, in order, only after review:
+## Remaining release work
+Partner preference editor, full profile edit, photo upload and signed access, block/report/hide/delete UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
 
-1. 20261225000100_initial_schema.sql
-2. 20261225000200_interest_rpcs.sql (legacy functions; retired by 007)
-3. 20261225000300_photo_safety_and_chat_blocking.sql
-4. 20261225000400_mutual_swipes_and_moderation.sql
-5. 20261225000500_safe_discovery_and_profile_apis.sql
-6. 20261225000600_admin_operations.sql
-7. 20261225000700_retire_legacy_interest_flow.sql
-8. 20261225000800_match_reads_and_policy_hardening.sql
-9. 20261225000900_block_and_suspension_chat_safety.sql
-
-No migration has been applied to a live Supabase project in this repository workflow. Validate SQL, permissions, RLS and migration rollback on staging first.
-
-## Important product behaviour
-
-- A one-sided like is private and does not create an incoming request or notification.
-- Only reciprocal current “Interested” decisions create a match.
-- Users may change Interested ↔ Uninterested.
-- Withdrawing interest ends the active match and blocks participant chat.
-- A later reciprocal like creates a new match and conversation.
-- Moderator/Super Admin chat review requires a reason and creates an audit log.
-- Discovery policy is not configured until an administrator chooses the intended community policy.
-
-## Never commit secrets
-
-Never commit Supabase service-role keys, database passwords, FCM service-account credentials, OAuth client secrets, production tokens or real profile/chat data. Only Supabase URL and publishable key may be included in Android runtime configuration; RLS remains mandatory.
-
-## Current status
-
-This is a starter and architecture implementation, not a released production app. Android live backend integration, the admin web UI, Edge Functions, FCM delivery, deletion/retention workflows, staging validation, security testing and Play Store release remain outstanding.
+Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
