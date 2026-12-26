@@ -101,7 +101,7 @@ The Android source in `android/` now includes:
 - Decision history with reversible choices, active mutual-match list and chat screens.
 - No service-role key or database password is placed in the client.
 
-**Not complete:** partner-preference editing/filter UI, full profile editing, photo upload and signed-photo display, block/report/hide/delete UI, push notifications, chat Realtime subscription and device acceptance testing. The Android CI compile has exposed and is working through Kotlin SDK integration issues; do not treat an APK as available until the latest Actions run succeeds and its artifact is verified.
+**Not complete:** partner-preference editing/filter UI, full profile editing, photo upload and signed-photo display, block/report/hide/delete UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build now passes and has uploaded a debug APK artifact (run 51902362856). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
 
 ## Admin console status
 
