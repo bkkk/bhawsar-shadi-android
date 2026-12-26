@@ -57,7 +57,9 @@
 | MATCH-08 | Realtime message arrives for active conversation | Participants receive insert event; unrelated user does not | Device logs/two clients |
 | MATCH-09 | User A blocks B | Match ends and chat access is revoked | Block and match rows |
 | DISC-01 | Search by name, age range and city | Results narrow accordingly while server-side community and two-way rules remain enforced | Discovery result |
-| DISC-02 | Open discovery without search filters | Profiles are ordered newest-first and respect the server page limit | Discovery result |
+| DISC-02 | Open discovery without search filters | Profiles are ordered newest-first and respect the 20-profile page size | Discovery result |
+| DISC-03 | Review the first 20 profiles and request more | The next page loads without duplicating the first page; filters and two-way rules still apply | Android two-account test |
+| DISC-04 | Reach the final discovery page | The app reports that no more eligible profiles are available and does not loop indefinitely | Android test |
 
 ## 5. Photos and private Storage
 
