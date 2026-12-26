@@ -116,3 +116,12 @@ Never record secrets, passwords, OAuth client secrets, private keys, service-rol
 - Vercel production deployment `dpl_9MUkBizTnCag9VNPBWwtsJBYZ6Cx` reached **READY** on the stable production alias.
 - Owner action: set Supabase Auth Site URL to `https://bhawsar-shadi-admin.vercel.app` and add `https://bhawsar-shadi-admin.vercel.app/**` to allowed Redirect URLs. Resend the recovery email from the production dashboard; old emails retain the old localhost redirect.
 - End-to-end email click and password update must still be verified by the owner. No account password, admin role, or OAuth secret was changed.
+
+
+## 26 December 2026 — Android debug APK made available for controlled QA
+- GitHub Android debug build #62 passed; run: https://github.com/bkkk/bhawsar-shadi-android/actions/runs/51915336279
+- Artifact `bhawsar-shadi-debug-apk` contains `app-debug.apk` (16,833,883 bytes). APK config in source: applicationId `com.bhawsarshadi.app`, versionName `0.3.0`, versionCode `3`, minSdk `26` (Android 8.0+).
+- This artifact is for internal/multi-device QA only; it is a debug-signed APK, not a production release. Artifact retention expires 9 January 2027.
+- Live project baseline: ACTIVE_HEALTHY; 1 Auth account (admin), 0 member profiles, 0 matches, 0 messages, 0 device tokens.
+- New member signup requests email confirmation. The hosted built-in Auth email sender recently returned `429 over_email_send_rate_limit`; multi-device signup must use custom SMTP or confirmed synthetic test accounts provisioned through Auth administration. Keep confirmation enabled for production.
+- Remaining before pilot/release: Google provider/redirect QA, multiple confirmed member accounts, end-to-end profile and moderation/match/chat tests, role/RPC security review, FCM if needed, staging, privacy/terms/grievance approval, retention/backups, signed release APK/AAB and Play closed testing.
