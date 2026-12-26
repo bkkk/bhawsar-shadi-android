@@ -107,12 +107,33 @@ internal fun LiveDiscoverScreen(profileId: String) {
     var reportReason by remember { mutableStateOf("other") }
     var reportDetails by remember { mutableStateOf("") }
     var signedPrimaryPhotoUrl by remember(profileId) { mutableStateOf<String?>(null) }
+    var searchText by remember(profileId) { mutableStateOf("") }
+    var minAgeFilter by remember(profileId) { mutableStateOf("") }
+    var maxAgeFilter by remember(profileId) { mutableStateOf("") }
+    var cityFilter by remember(profileId) { mutableStateOf("") }
 
     suspend fun loadProfiles() {
         try {
+            val minAgeValue = minAgeFilter.toIntOrNull()
+            val maxAgeValue = maxAgeFilter.toIntOrNull()
+            require(minAgeFilter.isBlank() || (minAgeValue != null && minAgeValue in 18..100)) {
+                "Minimum age must be between 18 and 100."
+            }
+            require(maxAgeFilter.isBlank() || (maxAgeValue != null && maxAgeValue in 18..100)) {
+                "Maximum age must be between 18 and 100."
+            }
+            require(minAgeValue == null || maxAgeValue == null || minAgeValue <= maxAgeValue) {
+                "Minimum age cannot exceed maximum age."
+            }
             profiles = SupabaseClientProvider.client.rpcWithParams(
                 "discover_profiles",
-                DiscoverParams(viewerProfileId = profileId)
+                DiscoverParams(
+                    viewerProfileId = profileId,
+                    search = searchText.trim().takeIf { it.isNotEmpty() },
+                    minAge = minAgeValue,
+                    maxAge = maxAgeValue,
+                    city = cityFilter.trim().takeIf { it.isNotEmpty() }
+                )
             ).decodeList<DiscoverProfile>()
             index = 0
             message = if (profiles.isEmpty()) {
@@ -145,6 +166,72 @@ internal fun LiveDiscoverScreen(profileId: String) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Discover", style = MaterialTheme.typography.headlineSmall)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Search and filters", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = searchText,
+                    onValueChange = { searchText = it.take(100) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Name or keyword") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = minAgeFilter,
+                        onValueChange = { minAgeFilter = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Min age") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = maxAgeFilter,
+                        onValueChange = { maxAgeFilter = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Max age") },
+                        singleLine = true
+                    )
+                }
+                OutlinedTextField(
+                    value = cityFilter,
+                    onValueChange = { cityFilter = it.take(100) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("City") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                loadProfiles()
+                                busy = false
+                            }
+                        }
+                    ) { Text("Apply filters") }
+                    OutlinedButton(
+                        enabled = !busy,
+                        onClick = {
+                            searchText = ""
+                            minAgeFilter = ""
+                            maxAgeFilter = ""
+                            cityFilter = ""
+                            scope.launch {
+                                busy = true
+                                loadProfiles()
+                                busy = false
+                            }
+                        }
+                    ) { Text("Clear") }
+                }
+                Text(
+                    "Newest profiles first. Results still apply Bhawsar eligibility, blocks and both profiles' preferences.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (profile == null) {
             Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
