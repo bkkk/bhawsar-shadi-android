@@ -1,6 +1,6 @@
 # Google sign-in setup — Bhawsar Shadi Android
 
-**Current app flow:** Browser-based Supabase OAuth using the Supabase Kotlin SDK. The Google button already calls `supabase.auth.signInWith(Google)`; `MainActivity` handles the Android deep link; Supabase Auth uses PKCE.
+**Current app flow:** Supabase Kotlin's browser-based OAuth + PKCE. The Google button calls `supabase.auth.signInWith(Google)`, which opens the system browser by default on Android; `MainActivity` receives the redirect through `handleDeeplinks(intent)`. This is not Google's native Credential Manager picker.
 
 ## Project identifiers
 
@@ -12,6 +12,8 @@
 Always copy the exact callback shown in Supabase Dashboard → Authentication → Sign In / Providers → Google. Use that exact value in Google Cloud; do not substitute the Android deep link there.
 
 ## A. Create Google OAuth web credentials
+
+For this existing browser OAuth flow, create a **Web application** OAuth client. You do not need an Android OAuth client or SHA-1 fingerprint for this flow. Supabase's native Android Credential Manager flow is a separate implementation and needs both Web and Android OAuth clients; that is not the current app code.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/).
 2. Select or create a Google Cloud project for Bhawsar Shadi.
@@ -42,6 +44,8 @@ For browser-based Supabase OAuth, the Web application client above is the creden
 6. Add this exact URI to the Additional Redirect URLs allow-list:
    `bhawsarshadi://login-callback`
 7. Save.
+
+For Google OAuth consent configuration, add the OpenID, email and profile scopes required for sign-in. Keep the app in Testing and add your own Google account as a test user while validating. Before making sign-in available publicly, complete Google's consent-screen publication/verification requirements that apply to your chosen scopes and audience.
 
 The app already sets PKCE, the `bhawsarshadi` scheme and `login-callback` host, and calls `handleDeeplinks(intent)` from both `onCreate` and `onNewIntent`. No Google secret or client ID needs to be embedded in Android for this browser OAuth flow.
 
