@@ -87,6 +87,8 @@
 | ADMIN-06 | User tries to call admin RPC | Denied | RPC response |
 | ADMIN-07 | Moderator attempts to manage Super Admin roles/settings | Denied | Admin UI/RPC response |
 | ADMIN-08 | Super Admin manages roles/settings | Allowed and audited | Audit log |
+| ADMIN-09 | A signed-in user probes `are_connected` with two profiles neither of which they own | The function returns false; it must not disclose another pair's match status | Two-account RPC test |
+| ADMIN-10 | First Super Admin signs into the deployed admin console | The verified owner account is recognized as `super_admin` | Admin console session and role check |
 
 ## 7. Account deletion and retention
 
