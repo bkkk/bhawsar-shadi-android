@@ -17,7 +17,7 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Seventeen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+Eighteen migrations are applied to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
 
 ## Repository areas
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. GitHub Actions run 51906150330 passed and uploaded the Partner Preferences debug APK artifact (expires 9 January 2027). Device testing and a signed release are still pending.
@@ -26,7 +26,12 @@ Seventeen migrations are applied to the newly created, currently empty database.
 - `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
-## Latest implementation updates (26 December 2026)\n- Added an Android Partner Preferences screen for age/height ranges and preferred genders. Preferences are saved through an owner-checked RPC and feed the existing two-way discovery filter.\n- Added migration 015 to remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future-object defaults for the postgres migration role.\n- Added migration 016 for validated, owner-bound preference updates.\n\n## Product and security rules
+## Latest implementation updates (26 December 2026)
+- Added an Android Partner Preferences screen for age/height ranges and preferred genders. Preferences are saved through an owner-checked RPC and feed the existing two-way discovery filter.
+- Added migration 015 to remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future-object defaults for the postgres migration role.
+- Added migration 016 for validated, owner-bound preference updates.
+
+## Product and security rules
 - One-sided Interested decisions remain private.
 - Only reciprocal current Interested choices create a match.
 - Users can change Interested ↔ Uninterested.
@@ -44,6 +49,6 @@ Seventeen migrations are applied to the newly created, currently empty database.
 6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
 ## Remaining release work
-Full profile edit, photo upload and signed access, block/report/hide/delete UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
+Photo upload and signed access, block/report/hide/delete UI, Realtime chat, FCM, retention/deletion jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety policy and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
