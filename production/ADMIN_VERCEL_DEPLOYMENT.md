@@ -59,3 +59,12 @@ Before public launch:
 ## Build status
 
 The admin console passed its GitHub Actions typecheck/Next.js production build on 26 December 2026 (workflow run #6). This is a build check, not a live deployment or an authorization acceptance test.
+
+
+## Deployment status — 26 December 2026
+- **Production is deployed and READY:** https://bhawsar-shadi-admin.vercel.app
+- Vercel project is linked to GitHub repository `bkkk/bhawsar-shadi-android`, root directory `admin-web`.
+- Production environment variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are configured.
+- Vercel SSO protection is set to Preview deployments only. Production sign-in is public at the page level; app access still requires Supabase authentication plus an active `super_admin`, `moderator` or `support_admin` role.
+- Live HTTP check returned 200 and the login form rendered. Owner sign-in and role acceptance testing remain pending.
+- Set Supabase Authentication → URL Configuration Site URL to `https://bhawsar-shadi-admin.vercel.app` and add that exact URL to Additional Redirect URLs (also keep `bhawsarshadi://login-callback` for Android). Password login currently does not require an OAuth callback, but the allow-list is required for future redirect-based flows and email actions.
