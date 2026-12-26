@@ -76,3 +76,15 @@ Do not disable Supabase nonce validation to make a broken implementation work. U
 - [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 - [Supabase Kotlin OAuth sign-in](https://supabase.com/docs/reference/kotlin/auth-signinwithoauth)
 - [Supabase Kotlin deep-link initialization](https://supabase.com/docs/reference/kotlin/initializing)
+
+
+## Owner-confirmed progress — 26 December 2026
+- Google Cloud project created: `Bhawsar Shadi` (`bhawsar-shadi`, project number `327834788670`).
+- Google Auth Platform branding configured; External audience and Testing access were shown.
+- Web application client `Bhawsar Shadi Supabase OAuth` created with the expected Supabase callback URI.
+- Owner requested that the existing OAuth client remain unchanged. The secret is intentionally not copied into this repository or project records.
+- Still to do in Supabase Dashboard:
+  1. Authentication → Sign In / Providers → Google: enable Google and enter the existing Web Client ID and Client Secret.
+  2. Authentication → URL Configuration → Additional Redirect URLs: add `bhawsarshadi://login-callback`.
+  3. Add the owner's Google account to OAuth Test users in Google Auth Platform → Audience while testing.
+  4. Test Google sign-in on the Android build and confirm a new Auth user is created.
