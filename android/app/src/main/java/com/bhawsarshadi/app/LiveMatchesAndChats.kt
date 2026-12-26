@@ -27,7 +27,6 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import io.github.jan.supabase.postgrest.result.decodeList
 
 @Serializable
 private data class ProfileIdArgs(@SerialName("p_profile_id") val profileId: String)
@@ -165,7 +164,7 @@ internal fun LiveMatchesScreen(
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(match.otherName, style = MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(match.otherAge?.let { "Age $it" }, match.otherCommunity, match.otherCity).joinToString(" • "))
-                        Button(Modifier.fillMaxWidth(), onClick = { onOpenChat(match.conversationId, match.otherName) }) {
+                        Button(onClick = { onOpenChat(match.conversationId, match.otherName) }, modifier = Modifier.fillMaxWidth()) {
                             Text("Open chat")
                         }
                     }
