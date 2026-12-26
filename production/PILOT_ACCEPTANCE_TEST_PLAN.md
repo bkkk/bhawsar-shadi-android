@@ -40,6 +40,8 @@
 | PREF-04 | A fits B's criteria but B does not fit A's | They are not shown as a two-way compatible pair | Discovery result |
 | PREF-05 | Clear a range and preferred-gender list | Empty fields mean unrestricted for that dimension | Discovery result |
 | PREF-06 | User A requests discovery of another community | Server returns only Bhawsar community profiles | Discovery result |
+| PREF-07 | Save city/state, education, occupation, income and sub-community preferences | Both profiles must satisfy these preferences, using case-insensitive matching | Two-account discovery results |
+| PREF-08 | Clear advanced preference lists | Empty lists do not restrict that dimension | Discovery result |
 
 ## 4. Interested, Uninterested, matching and chat
 
@@ -54,6 +56,8 @@
 | MATCH-07 | Match ends while chat screen is open | Further reads/sends are denied; UI returns to active matches | Android + API response |
 | MATCH-08 | Realtime message arrives for active conversation | Participants receive insert event; unrelated user does not | Device logs/two clients |
 | MATCH-09 | User A blocks B | Match ends and chat access is revoked | Block and match rows |
+| DISC-01 | Search by name, age range and city | Results narrow accordingly while server-side community and two-way rules remain enforced | Discovery result |
+| DISC-02 | Open discovery without search filters | Profiles are ordered newest-first and respect the server page limit | Discovery result |
 
 ## 5. Photos and private Storage
 
