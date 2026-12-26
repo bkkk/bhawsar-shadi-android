@@ -1,0 +1,57 @@
+# Bhawsar Shadi — Workflow / Change Log
+
+This is the chronological engineering and owner-action log for product design, architecture, implementation, cloud setup, CI, security, testing and release work. New work must be appended here and summarized in [PROJECT_DASHBOARD.md](../PROJECT_DASHBOARD.md).
+
+## 26 December 2026 — Project dashboard and cloud connection verification
+
+### Verified connections
+- GitHub MCP is available; repository `bkkk/bhawsar-shadi-android` is accessible with push/admin permissions.
+- Supabase MCP is available; project `bhawsar-shadi` (`skpllabqjtapfooeygsk`) is `ACTIVE_HEALTHY` in Mumbai.
+- Vercel MCP is available. Team `Bhawsar Shadi` was discovered on the Hobby plan.
+- No Google Cloud management MCP tools are available in this ChatGPT connection.
+- Firebase plugin search returned Firebase as available but not installed; no Firebase MCP tools are exposed.
+
+### Vercel deployment attempt
+- Attempted to create/link Vercel project `bhawsar-shadi-admin` to GitHub repository `bkkk/bhawsar-shadi-android`, root directory `admin-web`.
+- Vercel rejected the request: GitHub integration must first be installed/authorized.
+- No Vercel project or deployment was created by this attempt.
+- Next owner action: install Vercel's GitHub integration for this repository, then retry. Do not claim the admin console is deployed until a production URL is returned and sign-in is tested.
+
+### Google OAuth setup state
+- Owner reports creating a Google Cloud project through the mobile Google Cloud Console.
+- This is an owner-reported state only; the project ID and OAuth client have not been independently inspected through Google Cloud MCP.
+- Still required: configure Google Auth Platform consent screen and test user; create a Web application OAuth client; add Supabase callback URI; enable Google provider in Supabase; add Android deep-link URI to Supabase allow-list; test browser OAuth PKCE end-to-end.
+- Existing Android implementation is browser-based Supabase OAuth + PKCE. Use Web OAuth client, not Android client, for this current flow.
+- Never put Google Client Secret in Android, GitHub, Vercel public variables or chat.
+
+### Supabase verification
+- Project status: `ACTIVE_HEALTHY`, PostgreSQL 17, Mumbai region.
+- Migration history returned 28 entries, 27 unique migration files (migration `20261226001900_secure_photo_registration_and_settings` appears twice idempotently).
+- Only deployed Edge Function: authenticated `delete-account` (JWT verification enabled).
+- Current security advisor returned:
+  - 30 authenticated-callable SECURITY DEFINER functions.
+  - 6 RLS-enabled tables without direct policies: admin_audit_logs, admin_users, moderation_actions, platform_settings, swipes, user_restrictions. These are intentionally accessed through privileged RPCs where applicable; verify expected direct-client denial.
+  - Leaked-password protection disabled on the Free plan.
+- These findings are not proof of an exploit, but each exposed RPC requires role/ownership tests. Do not indiscriminately revoke EXECUTE from required app functions.
+- No critical advisor issue was included in the returned security findings; this is not a production security certification.
+
+### Existing implementation baseline carried forward
+- Android Kotlin/Jetpack Compose member app; latest known debug build #62 passed GitHub Actions. Debug APK is not a Play Store release and device tests remain pending.
+- Admin Next.js console build/typecheck previously passed GitHub Actions; live Vercel deployment pending.
+- First Super Admin bootstrap completed previously; never rerun one-time bootstrap.
+- Bhawsar-only registration and discovery policies configured.
+- Private profile photo bucket and owner-bound storage/RPC policies exist.
+- Matching, messaging, moderation, reporting, blocking, family-managed adult profiles, profile editing and partner preferences implemented in source/database; multi-account acceptance testing remains outstanding.
+- Staging environment has not been created because branch/project cost needs owner review.
+- FCM, retention cleanup, backups/restore, legal sign-off, signed release and Play closed testing remain outstanding.
+
+## Change-log rules
+For every future update, record:
+1. Date and area.
+2. What changed (files, migrations, cloud settings, workflows).
+3. Why it changed / decision.
+4. CI or runtime evidence (link/run ID).
+5. Security, privacy and cost impact.
+6. Remaining blockers and owner actions.
+
+Never record secrets, passwords, OAuth client secrets, private keys, service-role keys or identifiable member records in this log.
