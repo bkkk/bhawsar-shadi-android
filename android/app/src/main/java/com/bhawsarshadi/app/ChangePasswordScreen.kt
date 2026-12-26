@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
 
 @Composable
@@ -80,12 +79,9 @@ internal fun ChangePasswordScreen(
                         require(newPassword != currentPassword) { "Choose a password different from the current password." }
 
                         val client = SupabaseClientProvider.client
-                        client.auth.signInWith(Email) {
-                            email = userEmail
-                            password = currentPassword
-                        }
-                        client.auth.modifyUser {
+                        client.auth.updateUser {
                             password = newPassword
+                            currentPassword = currentPassword
                         }
                         currentPassword = ""
                         newPassword = ""
