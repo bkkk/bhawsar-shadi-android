@@ -122,3 +122,16 @@
 - Never commit Supabase service-role keys, database passwords, OAuth Client Secrets, FCM service-account keys or real member data.
 - Do not onboard real members until matching, chat authorization, photo privacy, admin roles and account deletion pass on staging.
 - Keep the pilot restricted to Bhawsar community registration/discovery as configured.
+
+## Vercel update — 26 December 2026
+- Vercel GitHub integration is now authorized sufficiently to link repository `bkkk/bhawsar-shadi-android`.
+- Created Vercel project `bhawsar-shadi-admin` (project id `prj_Fo3kwjcmO155H0C6cjYOllsJG9n2`) under team `Bhawsar Shadi`, root directory `admin-web`.
+- Added production environment variables `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. No service-role key was used.
+- Triggered production deployment from main commit `c9c80c78465b27c12065f7d76eeeca9332547a84`. Latest check: **BUILDING**; deployment is not yet confirmed ready.
+- Deployment URL: https://bhawsar-shadi-admin-o6isy3909-bhawsar-shadi.vercel.app
+- After READY, test admin sign-in and set Supabase Auth Site URL / redirect allow-list to the confirmed production URL.
+
+## Google Cloud access blocker — 26 December 2026
+- Owner screenshots show the selected Google Cloud project named `Bhawsar Shadi` and an access-blocked notice requiring 2-Step Verification (MFA).
+- Owner must enable 2-Step Verification on the Google account used for Cloud Console, wait a few minutes, refresh and retry.
+- This is an account-security gate, not an OAuth configuration error. No OAuth client or Supabase Google provider has been created/verified yet.
