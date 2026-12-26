@@ -121,7 +121,7 @@ internal fun ProfileSetupScreen(
             Text(if (busy) "Saving…" else "Submit profile")
         }
         Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AccountDeletionAction(onDeleted = onSignOut)
+        AccountDeletionAction(onDeleted = {})
         TextButton(onClick = onSignOut) { Text("Sign out") }
     }
 }
