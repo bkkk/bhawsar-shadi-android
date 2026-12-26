@@ -67,3 +67,10 @@ See `production/ADMIN_VERCEL_DEPLOYMENT.md` for hosting steps, `production/GOOGL
 FCM, retention jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety review, real-account deletion test and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
+
+## Project tracking
+
+- Live status dashboard: [PROJECT_DASHBOARD.md](../PROJECT_DASHBOARD.md)
+- Chronological engineering and owner-action log: [WORKFLOW_LOG.md](WORKFLOW_LOG.md)
+
+Update both records whenever implementation, cloud configuration, security, CI, testing, cost or release status changes. The dashboard is the current summary; the workflow log is the dated history.
