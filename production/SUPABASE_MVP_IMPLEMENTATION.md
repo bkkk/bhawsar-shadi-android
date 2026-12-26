@@ -73,6 +73,8 @@ Migrations originally authored in the repository and follow-on hardening migrati
 23. 20261226002300_require_family_profile_consent.sql — require an explicit family-member permission attestation for profiles created for adult relatives and disable the old RPC overload.
 24. 20261226002400_expand_partner_preferences_rpc.sql — owner-bound save API for age/height/gender plus marital status, communities/sub-communities, city/state, education, occupation and income.
 25. 20261226002500_apply_complete_case_insensitive_partner_filters.sql — apply all preference dimensions in both directions with case-insensitive text matching.
+26. 20261226002600_scope_are_connected_to_user.sql — prevent probing active-match state for pairs that do not include a profile owned by the caller.
+27. 20261226002700_move_security_helpers_to_private_schema.sql — move six SECURITY DEFINER authorization helpers to a non-exposed private schema and replace their public entry points with SECURITY INVOKER wrappers.
 
 Migration 008 grants narrow reads only where owner/participant RLS permits access; discovery and private decisions remain behind allow-list RPCs.
 
@@ -97,7 +99,7 @@ The migrations are applied to a currently empty project, but this is not a produ
 
 The initial Supabase project has been created in the Mumbai region:
 - Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
-- Twenty-six migration history entries are applied (25 unique migration files; migration 019 was applied twice idempotently), including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- Twenty-eight migration history entries are applied (27 unique migration files; migration 019 was applied twice idempotently), including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
 - The private `profile-photos` Storage bucket exists (3 MB cap; JPEG, PNG and WebP accepted). Owner-folder Storage policies and private signed URLs protect images. Photo metadata changes go through owner-checked RPCs; users cannot set moderator status or verification. Migration 022 also revokes direct client UPDATE on profiles; validated owner changes use `update_my_profile()` and the owner hide toggle RPC.
 - Migration 015 removed authenticated/anon TRUNCATE, REFERENCES and TRIGGER table privileges and tightened default grants for future objects created by the `postgres` migration role. The provider-controlled `supabase_admin` default ACL was not changed. Migration 017 cleared the three Auth RLS initplan performance warnings.
 - Database health checks report no health warnings. Security lint still reports 36 authenticated-callable SECURITY DEFINER functions; these have role/ownership checks and require further manual security review and two-account tests.
@@ -124,17 +126,17 @@ The Android source in `android/` now includes:
 
 ## Admin console status
 
-The Next.js console now includes Supabase email/password login, active role checking, profile/match/swipe/report/photo/restriction/admin/audit/settings views and audited chat review. Profile create and moderation actions call role-checked RPCs. The admin typecheck and production build workflow passed on 26 December 2026 (run #8); pending-photo rows now include five-minute signed image previews for Moderator/Super Admin only. The console is not deployed; follow `production/ADMIN_VERCEL_DEPLOYMENT.md` after connecting the owner's Vercel account.
+The Next.js console now includes Supabase email/password login, active role checking, profile/match/swipe/report/photo/restriction/admin/audit/settings views and audited chat review. Profile create and moderation actions call role-checked RPCs. The admin typecheck and production build workflow passed on 26 December 2026 (run #8); pending-photo rows now include five-minute signed image previews for Moderator/Super Admin only. The console is not deployed; follow `production/ADMIN_VERCEL_DEPLOYMENT.md` after connecting the owner's Vercel account. The initial Super Admin can now sign in once deployment is complete.
 
-The first Super Admin must be bootstrapped manually for a real, existing Auth user using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`. Never expose public self-promotion to admin.
+The first Super Admin has now been bootstrapped for the project's only email-confirmed Auth account and the bootstrap was recorded in the audit log. Never expose public self-promotion to admin.
 
 ## Delivery phases
 
 ### Phase 0 — Connect services
 - Connect GitHub and Supabase integrations.
 - Create separate staging and production Supabase projects.
-- Create a Firebase project for FCM when push is implemented.
-- Configure Auth email provider, Google OAuth client and redirect URIs.
+- Connect Firebase and follow `production/FIREBASE_FCM_SETUP.md` when implementing push notifications.
+- Configure Auth email provider and Google OAuth using `production/GOOGLE_AUTH_SETUP.md`; the current Kotlin code uses browser OAuth + PKCE and an Android deep link, not Credential Manager.
 - Store secrets only in environment secret stores; keep only project URL and publishable key in Android config.
 
 ### Phase 1 — Database hardening
