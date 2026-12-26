@@ -96,3 +96,5 @@ footer { text-align: center; margin: 28px 0 0; color: #a2a09c; font-size: 10px; 
 .data-panel{overflow:hidden}.table-wrap{overflow:auto;max-width:100%}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #eee5df;vertical-align:top;max-width:280px;overflow-wrap:anywhere}th{font-weight:700;color:#715b50;background:#faf7f4}
 .chat-line{border-top:1px solid #eee5df;padding:12px 0}.chat-line time{margin-left:12px;color:#80746d;font-size:12px}.chat-line p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:800px){.toolbar{align-items:stretch;flex-direction:column}.admin-chip{max-width:100%;overflow-wrap:anywhere}.login-card{padding:22px}}
+
+.photo-preview{width:112px;height:140px;object-fit:cover;border-radius:8px;background:#f4f2ef;display:block}
