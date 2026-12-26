@@ -5,6 +5,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 type Row = Record<string, unknown>;
 type Role = "super_admin" | "moderator" | "support_admin";
+type LoginMode = "sign-in" | "forgot-password" | "update-password";
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "profiles", label: "Profiles" },
@@ -35,6 +36,10 @@ export default function AdminHome() {
   const [active, setActive] = useState<SectionId>("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loginMode, setLoginMode] = useState<LoginMode>("sign-in");
+  const [notice, setNotice] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [role, setRole] = useState<Role | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -97,9 +102,27 @@ export default function AdminHome() {
 
   useEffect(() => {
     if (!supabase) return;
-    void checkSession(supabase);
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) { setSignedIn(false); setRole(null); setUserEmail(""); }
+
+    const recoveryCallback = new URLSearchParams(window.location.search).get("mode") === "reset";
+    if (recoveryCallback) setLoginMode("update-password");
+    else void checkSession(supabase);
+
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setLoginMode("update-password");
+        setSignedIn(false);
+        setRole(null);
+        setUserEmail(session?.user.email || "");
+        setPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setError("");
+        setNotice("");
+      } else if (!session) {
+        setSignedIn(false);
+        setRole(null);
+        setUserEmail("");
+      }
     });
     return () => data.subscription.unsubscribe();
     // The Supabase client is stable for this page lifecycle.
@@ -108,13 +131,54 @@ export default function AdminHome() {
 
   async function signIn() {
     if (!supabase) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setNotice("");
     try {
       const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error) throw result.error;
       await checkSession(supabase);
     } catch (e) { setError(e instanceof Error ? e.message : "Sign-in failed."); }
     finally { setBusy(false); }
+  }
+
+  async function requestPasswordReset() {
+    if (!supabase) return;
+    if (!email.trim()) { setError("Enter your administrator email address first."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/?mode=reset`
+      });
+      if (resetError) throw resetError;
+      setNotice("If an account exists for this email, a password-reset link has been sent. Check your inbox and spam folder.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the password-reset email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateRecoveredPassword() {
+    if (!supabase) return;
+    if (newPassword.length < 8) { setError("Use a password with at least 8 characters."); return; }
+    if (newPassword !== confirmPassword) { setError("The passwords do not match."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) throw updateError;
+      await supabase.auth.signOut();
+      setLoginMode("sign-in");
+      setPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setNotice("Password updated successfully. Sign in with your new password.");
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("mode");
+      window.history.replaceState({}, "", cleanUrl.toString());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update the password. Request a new reset link and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function signOut() {
@@ -259,12 +323,35 @@ export default function AdminHome() {
       <section className="login-card">
         <div className="brand-mark">B</div>
         <h1>Bhawsar Shadi</h1>
-        <p>Secure administrator sign-in</p>
-        <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="username" /></label>
-        <label>Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
-        <button className="primary-button" onClick={signIn} disabled={busy || !email || !password}>{busy ? "Signing in…" : "Sign in"}</button>
-        {error && <p className="error-text">{error}</p>}
-        <small>Only active accounts with an assigned admin role can enter.</small>
+        {loginMode === "sign-in" && (
+          <>
+            <p>Secure administrator sign-in</p>
+            <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="username" /></label>
+            <label>Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" autoComplete="current-password" /></label>
+            <button className="primary-button" onClick={signIn} disabled={busy || !email || !password}>{busy ? "Signing in…" : "Sign in"}</button>
+            <button type="button" className="text-button" onClick={() => { setLoginMode("forgot-password"); setError(""); setNotice(""); }}>Forgot password?</button>
+            <small>Only active accounts with an assigned admin role can enter.</small>
+          </>
+        )}
+        {loginMode === "forgot-password" && (
+          <>
+            <p>Reset your administrator password</p>
+            <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="email" /></label>
+            <button className="primary-button" onClick={requestPasswordReset} disabled={busy || !email.trim()}>{busy ? "Sending…" : "Send reset link"}</button>
+            <button type="button" className="text-button" onClick={() => { setLoginMode("sign-in"); setError(""); setNotice(""); }}>Back to sign in</button>
+          </>
+        )}
+        {loginMode === "update-password" && (
+          <>
+            <p>Choose a new administrator password</p>
+            <label>New password<input value={newPassword} onChange={e => setNewPassword(e.target.value)} type="password" autoComplete="new-password" /></label>
+            <label>Confirm new password<input value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} type="password" autoComplete="new-password" /></label>
+            <button className="primary-button" onClick={updateRecoveredPassword} disabled={busy || !newPassword || !confirmPassword}>{busy ? "Updating…" : "Update password"}</button>
+            <small>The reset link must be valid and not expired. Use at least 8 characters.</small>
+          </>
+        )}
+        {notice && <p className="success-text" role="status">{notice}</p>}
+        {error && <p className="error-text" role="alert">{error}</p>}
       </section>
     </main>
   );
