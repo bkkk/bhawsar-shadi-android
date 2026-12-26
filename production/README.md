@@ -74,3 +74,9 @@ Never commit Supabase service-role keys, database passwords, OAuth client secret
 - Chronological engineering and owner-action log: [WORKFLOW_LOG.md](WORKFLOW_LOG.md)
 
 Update both records whenever implementation, cloud configuration, security, CI, testing, cost or release status changes. The dashboard is the current summary; the workflow log is the dated history.
+
+
+## Current deployment and provider notes (26 December 2026)
+- Admin console production deployment is READY at https://bhawsar-shadi-admin.vercel.app. It has a public login page; Supabase authentication and active admin-role checks gate access. Preview deployments remain SSO-protected.
+- Google Auth Platform Web OAuth client has been created. Supabase Google provider configuration and the Android redirect allow-list remain owner setup tasks; see `GOOGLE_AUTH_SETUP.md`.
+- Firebase ChatGPT plugin is optional. Native Android push still uses FCM; other providers such as OneSignal/Amazon SNS also require FCM credentials for Android. Complete FCM manually through Firebase Console; see `FIREBASE_FCM_SETUP.md`.
