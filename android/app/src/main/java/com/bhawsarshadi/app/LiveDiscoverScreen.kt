@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Duration.Companion.minutes
 
 @Serializable
 private data class DiscoverParams(
@@ -103,6 +106,7 @@ internal fun LiveDiscoverScreen(profileId: String) {
     var reportReasonMenu by remember { mutableStateOf(false) }
     var reportReason by remember { mutableStateOf("other") }
     var reportDetails by remember { mutableStateOf("") }
+    var signedPrimaryPhotoUrl by remember(profileId) { mutableStateOf<String?>(null) }
 
     suspend fun loadProfiles() {
         try {
@@ -123,6 +127,18 @@ internal fun LiveDiscoverScreen(profileId: String) {
 
     LaunchedEffect(profileId) { loadProfiles() }
     val profile = profiles.getOrNull(index)
+    LaunchedEffect(profile?.profileId, profile?.primaryPhotoPath) {
+        signedPrimaryPhotoUrl = null
+        val path = profile?.primaryPhotoPath
+        if (!path.isNullOrBlank()) {
+            try {
+                signedPrimaryPhotoUrl = SupabaseClientProvider.client.storage["profile-photos"]
+                    .createSignedUrl(path = path, expiresIn = 5.minutes)
+            } catch (_: Exception) {
+                signedPrimaryPhotoUrl = null
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -139,6 +155,12 @@ internal fun LiveDiscoverScreen(profileId: String) {
         } else {
             Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    signedPrimaryPhotoUrl?.let { photoUrl ->
+                        SupabasePhotoImage(
+                            url = photoUrl,
+                            modifier = Modifier.fillMaxWidth().height(260.dp)
+                        )
+                    }
                     Text(profile.displayName, style = MaterialTheme.typography.headlineSmall)
                     Text("Age: ${profile.age}")
                     profile.heightCm?.let { Text("Height: $it cm") }
