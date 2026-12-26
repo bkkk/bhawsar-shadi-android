@@ -24,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -195,7 +198,26 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
             info = e.message ?: "Conversation unavailable. The match may have ended."
         }
     }
-    LaunchedEffect(conversationId) { load() }
+    LaunchedEffect(conversationId) {
+        load()
+        val client = SupabaseClientProvider.client
+        val channel = client.channel("chat-$conversationId")
+        val changes = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "messages"
+            filter = "conversation_id=eq.$conversationId"
+        }
+        try {
+            channel.subscribe()
+            changes.collect {
+                load()
+            }
+        } catch (error: Exception) {
+            info = "Live updates unavailable. Use Refresh messages. " +
+                (error.message ?: "")
+        } finally {
+            try { channel.leave() } catch (_: Exception) { }
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
