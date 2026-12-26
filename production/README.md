@@ -28,7 +28,7 @@ Twenty-six migration history entries are applied (25 unique migration files; mig
 
 ## Latest implementation updates (26 December 2026)
 - Added an Android Partner Preferences screen for age, height, gender, marital status, community/sub-community, city/state, education, occupation and income. Preferences are saved through an owner-checked RPC and checked in both directions during discovery.
-- Added discovery search controls for name/keyword, age range and city; backend sorts profiles newest-first.
+- Added discovery search controls for name/keyword, age range and city, plus 20-profile paginated batches; backend sorts profiles newest-first.
 - Added migration 015 to remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future-object defaults for the postgres migration role.
 - Added migration 016 for validated, owner-bound basic preference updates.
 - Added migration 024 for owner-bound advanced preference updates and migration 025 to apply case-insensitive two-way filters for marital status, community/sub-community, location, education, occupation and income.
