@@ -5,7 +5,7 @@
 - Authentication: Supabase Auth (email/password; Google OAuth setup pending)
 - Database/API: Supabase PostgreSQL, RLS and transactional RPCs
 - Photos: private Supabase Storage bucket
-- Chat: active-mutual-match-only database authorization; Realtime subscription enabled
+- Chat: active-mutual-match-only database authorization; Realtime messages/matches/conversations publication and message subscription enabled
 - Server operations: Supabase Edge Functions (authenticated account deletion deployed; push/retention functions pending)
 - Push: Firebase Cloud Messaging (not yet connected)
 - Admin: separate Next.js web console
@@ -23,7 +23,7 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51907743323 passed (run #45) and uploaded the latest debug APK. The build includes Partner Preferences, Profile Editor, private photo management, Report/Block, hide-from-discovery and Realtime chat subscriptions. Artifact expires 9 January 2027. Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
 - `supabase/migrations/` — migrations and security hardening applied to the connected project.
-- `production/` — implementation plan, architecture and secure first-admin bootstrap guide.
+- `production/` — implementation plan, architecture, bootstrap guide and draft Privacy Policy, Terms and Community Guidelines for legal review.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
 ## Latest implementation updates (26 December 2026)
@@ -34,8 +34,9 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 - Added migration 019 for owner-bound photo metadata and visibility controls, plus migration 020 for strict JPEG path validation and serialized photo-count enforcement.
 - Added Android photo upload/management with compression, a five-photo cap, moderation status, visibility selection and signed private previews; discovery displays approved primary photos.
 - Added Report and Block actions to discovery.
+- Added managed-profile switcher and add-family-profile flow. New profiles are selected after submission and stay pending approval until reviewed.
 - Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime; app-side chat subscription compiles in CI.
-- Deployed authenticated `delete-account` Edge Function and added the Android `DELETE` confirmation flow; the flow still needs testing with a real test account.
+- Deployed authenticated `delete-account` Edge Function and added a typed DELETE confirmation action for all signed-in states (including pre-profile and draft accounts); real-user deletion testing remains outstanding.
 - Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
 
 ## Product and security rules
