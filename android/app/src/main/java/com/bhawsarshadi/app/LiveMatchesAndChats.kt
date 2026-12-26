@@ -91,7 +91,7 @@ internal fun LiveDecisionsScreen(profileId: String) {
 
     suspend fun load() {
         try {
-            items = SupabaseClientProvider.client.postgrest.rpc(
+            items = SupabaseClientProvider.client.rpcWithParams(
                 "get_my_swipes", ProfileIdArgs(profileId)
             ).decodeList<SwipeItem>()
             info = if (items.isEmpty()) "You have not made any decisions yet." else
@@ -119,7 +119,7 @@ internal fun LiveDecisionsScreen(profileId: String) {
                                 busy = true
                                 try {
                                     val next = if (item.decision == "interested") "uninterested" else "interested"
-                                    SupabaseClientProvider.client.postgrest.rpc("record_swipe", SwipeArgs(profileId, item.targetProfileId, next))
+                                    SupabaseClientProvider.client.rpcWithParams("record_swipe", SwipeArgs(profileId, item.targetProfileId, next))
                                     load()
                                 } catch (e: Exception) { info = e.message ?: "Could not update decision." }
                                 finally { busy = false }
@@ -146,7 +146,7 @@ internal fun LiveMatchesScreen(
 
     suspend fun load() {
         try {
-            matches = SupabaseClientProvider.client.postgrest.rpc(
+            matches = SupabaseClientProvider.client.rpcWithParams(
                 "get_my_matches", ProfileIdArgs(profileId)
             ).decodeList<MatchItem>().filter { it.matchStatus == "active" }
             info = if (matches.isEmpty()) "No active mutual matches yet. A match is created only when both people choose Interested."
@@ -225,7 +225,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                 scope.launch {
                     busy = true
                     try {
-                        SupabaseClientProvider.client.postgrest.rpc(
+                        SupabaseClientProvider.client.rpcWithParams(
                             "send_match_message", SendMessageArgs(profileId, conversationId, draft.trim())
                         )
                         draft = ""
