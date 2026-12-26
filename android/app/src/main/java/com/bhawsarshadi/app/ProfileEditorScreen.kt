@@ -29,6 +29,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 @Serializable
 private data class EditableProfile(
@@ -36,6 +37,7 @@ private data class EditableProfile(
     @SerialName("display_name") val displayName: String,
     val gender: String,
     val age: Int,
+    @SerialName("date_of_birth") val dateOfBirth: String? = null,
     @SerialName("height_cm") val heightCm: Int? = null,
     @SerialName("marital_status") val maritalStatus: String? = null,
     @SerialName("sub_community") val subCommunity: String? = null,
@@ -56,7 +58,7 @@ private data class UpdateMyProfileArgs(
     @SerialName("p_profile_id") val profileId: String,
     @SerialName("p_display_name") val displayName: String,
     @SerialName("p_gender") val gender: String,
-    @SerialName("p_age") val age: Int,
+    @SerialName("p_date_of_birth") val dateOfBirth: String,
     @SerialName("p_height_cm") val heightCm: Int?,
     @SerialName("p_marital_status") val maritalStatus: String?,
     @SerialName("p_sub_community") val subCommunity: String?,
@@ -82,7 +84,7 @@ internal fun ProfileEditorScreen(
     var displayName by remember(profileId) { mutableStateOf("") }
     var gender by remember(profileId) { mutableStateOf("woman") }
     var genderMenu by remember { mutableStateOf(false) }
-    var age by remember(profileId) { mutableStateOf("") }
+    var dateOfBirth by remember(profileId) { mutableStateOf<LocalDate?>(null) }
     var height by remember(profileId) { mutableStateOf("") }
     var maritalStatus by remember(profileId) { mutableStateOf("") }
     var subCommunity by remember(profileId) { mutableStateOf("") }
@@ -109,7 +111,7 @@ internal fun ProfileEditorScreen(
                 ?: error("Profile not found.")
             displayName = saved.displayName
             gender = saved.gender
-            age = saved.age.toString()
+            dateOfBirth = saved.dateOfBirth?.let(LocalDate::parse)
             height = saved.heightCm?.toString().orEmpty()
             maritalStatus = saved.maritalStatus.orEmpty()
             subCommunity = saved.subCommunity.orEmpty()
@@ -152,7 +154,11 @@ internal fun ProfileEditorScreen(
                             }
                     }
                 }
-                OutlinedTextField(age, { age = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Age (18+)") }, singleLine = true)
+                DateOfBirthField(
+                    dateOfBirth = dateOfBirth,
+                    onDateSelected = { dateOfBirth = it },
+                    enabled = !loading && !busy
+                )
                 OutlinedTextField(height, { height = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Height in cm") }, singleLine = true)
                 OutlinedTextField(maritalStatus, { maritalStatus = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text("Marital status") }, singleLine = true)
                 OutlinedTextField(subCommunity, { subCommunity = it.take(100) }, modifier = Modifier.fillMaxWidth(), label = { Text("Sub-community") }, singleLine = true)
@@ -188,13 +194,15 @@ internal fun ProfileEditorScreen(
                 scope.launch {
                     busy = true
                     try {
-                        val ageValue = age.toIntOrNull()
+                        val dob = requireNotNull(dateOfBirth) { "Select the profile owner's date of birth." }
+                        require(!dob.isAfter(LocalDate.now())) { "Date of birth cannot be in the future." }
+                        val ageValue = ageFromDob(dob)
                         val heightValue = height.toIntOrNull()
                         require(displayName.trim().length in 2..120) { "Enter a name between 2 and 120 characters." }
-                        require(ageValue != null && ageValue in 18..100) { "Age must be between 18 and 100." }
+                        require(ageValue in 18..100) { "Profiles are for adults aged 18 to 100." }
                         require(height.isBlank() || (heightValue != null && heightValue in 120..230)) { "Height must be between 120 and 230 cm." }
                         val args = UpdateMyProfileArgs(
-                            profileId, displayName.trim(), gender, ageValue, heightValue,
+                            profileId, displayName.trim(), gender, dob.toString(), heightValue,
                             maritalStatus, subCommunity, motherTongue, city, state, nativePlace,
                             educationLevel, educationDetail, occupation, incomeRange, about, familySummary
                         )
