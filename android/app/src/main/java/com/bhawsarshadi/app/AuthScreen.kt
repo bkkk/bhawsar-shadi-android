@@ -103,7 +103,10 @@ internal fun AuthScreen(onAuthenticated: () -> Unit) {
                 scope.launch {
                     busy = true
                     try {
-                        SupabaseClientProvider.client.auth.signInWith(Google)
+                        SupabaseClientProvider.client.auth.signInWith(
+                            Google,
+                            redirectUrl = SupabaseClientProvider.AUTH_REDIRECT_URL
+                        )
                     } catch (error: Exception) {
                         status = error.message ?: "Google sign-in is not configured yet."
                     } finally {
