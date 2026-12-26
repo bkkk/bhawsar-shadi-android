@@ -27,6 +27,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -215,7 +216,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
             info = "Live updates unavailable. Use Refresh messages. " +
                 (error.message ?: "")
         } finally {
-            try { channel.leave() } catch (_: Exception) { }
+            try { client.realtime.removeChannel(channel) } catch (_: Exception) { }
         }
     }
 
