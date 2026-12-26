@@ -167,3 +167,12 @@
 - Production Vercel deployment from commit `6e617369ae88438bcca1ab3f8da7a1283be0c583` reached **READY**.
 - Owner action: in Supabase Authentication → URL Configuration, set Site URL to `https://bhawsar-shadi-admin.vercel.app` and allow `https://bhawsar-shadi-admin.vercel.app/**`. Then request a fresh reset email from the production dashboard; previously sent links still contain their original localhost redirect.
 - Actual email-click and password-update acceptance test remains pending.
+
+
+## Android multi-device test build — 26 December 2026
+- Android debug workflow run #62 completed successfully: https://github.com/bkkk/bhawsar-shadi-android/actions/runs/51915336279
+- Artifact: `bhawsar-shadi-debug-apk`, APK `app-debug.apk`, 16,833,883 bytes; versionName `0.3.0`, versionCode `3`, applicationId `com.bhawsarshadi.app`, minSdk 26 (Android 8.0+).
+- Download artifact available until 9 January 2027. This is a debug build for controlled QA, not a signed Play Store release.
+- Current backend check: 1 Auth account (Super Admin), 0 member profiles, 0 matches, 0 messages and 0 device tokens.
+- Multi-device QA can install the APK now. To test matching/chat, create at least two separate confirmed test member accounts; hosted Auth email confirmation currently encounters the built-in email rate limit, so configure custom SMTP or create confirmed synthetic test users through Supabase Auth administration. Do not disable email confirmation for production.
+- Google OAuth provider, FCM, staging, device QA, security acceptance, legal approval and signed AAB/Play closed test remain pending.
