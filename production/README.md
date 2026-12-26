@@ -17,10 +17,10 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Twenty-six migration history entries are applied (25 unique migration files; migration 019 was applied twice idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 36 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
+Twenty-eight migration history entries are applied (27 unique migration files; migration 019 was applied twice idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. Security lint now reports 30 authenticated-callable SECURITY DEFINER app/admin RPCs; six RLS helper implementations were moved to a non-exposed private schema with SECURITY INVOKER public wrappers. There are zero critical advisor issues. Leaked-password screening remains disabled because this organization is on the Supabase Free plan.
 
 ## Repository areas
-- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51911326145 passed (run #59) and uploaded the latest debug APK. It includes advanced two-way Partner Preferences (age, height, gender, marital status, community/sub-community, city/state, education, occupation and income), name/keyword, age and city discovery search, Profile Editor, managed-family-profile switching, family-consent enforcement, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027 at 06:49 UTC. Device testing and a signed release are still pending.
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51914502336 passed (run #61) and uploaded the latest debug APK. It includes advanced two-way Partner Preferences (age, height, gender, marital status, community/sub-community, city/state, education, occupation and income), name/keyword, age and city discovery search, Profile Editor, managed-family-profile switching, family-consent enforcement, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027 at 07:18 UTC. Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; latest CI typecheck/build passed (run #8), including private photo previews for Moderator/Super Admin. It is not deployed yet.
 - `supabase/migrations/` — migrations and security hardening applied to the connected project.
 - `production/` — implementation plan, architecture, bootstrap guide, Vercel deployment guide, Privacy Policy/Terms/Community Guidelines drafts and pilot acceptance/security test plan.
@@ -42,6 +42,7 @@ Twenty-six migration history entries are applied (25 unique migration files; mig
 - Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime; app-side chat subscription compiles in CI.
 - Deployed authenticated `delete-account` Edge Function and added a typed DELETE confirmation action for all signed-in states (including pre-profile and draft accounts); real-user deletion testing remains outstanding.
 - Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
+- Added an audited first Super Admin bootstrap for the project's only email-confirmed Auth account. The role check was verified; admin console deployment is still pending.
 
 ## Product and security rules
 - One-sided Interested decisions remain private.
@@ -54,12 +55,13 @@ Twenty-six migration history entries are applied (25 unique migration files; mig
 
 ## Required owner setup before a pilot
 1. Add `bhawsarshadi://login-callback` to Supabase Auth redirect URLs.
-2. Create a normal Auth user, then bootstrap the first Super Admin using `production/BOOTSTRAP_FIRST_SUPER_ADMIN.md`.
-3. Configure Google OAuth client credentials if Google sign-in is needed.
+2. The first Super Admin is already bootstrapped. Sign in with the Auth account you created; do not rerun the one-time bootstrap SQL.
+3. Configure Google OAuth using `production/GOOGLE_AUTH_SETUP.md` (Web OAuth client + Supabase provider + Android redirect allow-list).
 4. Follow `production/ADMIN_VERCEL_DEPLOYMENT.md` to deploy the admin app and configure its Supabase Auth URL.
-5. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
+5. Connect Firebase and configure FCM using `production/FIREBASE_FCM_SETUP.md` before enabling push notifications.
+6. Use `production/CONNECTED_TOOLS_AND_SERVICE_ACCESS.md` to connect Vercel and Firebase apps to ChatGPT.
 
-See `production/ADMIN_VERCEL_DEPLOYMENT.md` for hosting steps and `production/PILOT_ACCEPTANCE_TEST_PLAN.md` for the staging security and end-to-end test matrix. `production/PRIVACY_POLICY_DRAFT.md`, `TERMS_DRAFT.md` and `COMMUNITY_GUIDELINES_DRAFT.md` are drafts only; complete contacts, retention periods and legal review before publishing.
+See `production/ADMIN_VERCEL_DEPLOYMENT.md` for hosting steps, `production/GOOGLE_AUTH_SETUP.md` for Google login, and `production/PILOT_ACCEPTANCE_TEST_PLAN.md` for the staging security and end-to-end test matrix. `production/PRIVACY_POLICY_DRAFT.md`, `TERMS_DRAFT.md` and `COMMUNITY_GUIDELINES_DRAFT.md` are drafts only; complete contacts, retention periods and legal review before publishing.
 
 ## Remaining release work
 FCM, retention jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety review, real-account deletion test and Play Store signing/release are still outstanding. This is not a production-ready service.
