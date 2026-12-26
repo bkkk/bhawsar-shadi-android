@@ -22,11 +22,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 private enum class MainTab(val label: String) {
-    DISCOVER("Discover"),
-    DECISIONS("My decisions"),
-    MATCHES("Matches"),
-    CHATS("Chats"),
-    PROFILE("Profile")
+    DISCOVER("Discover"), DECISIONS("My decisions"), MATCHES("Matches"), CHATS("Chats"), PROFILE("Profile")
 }
 
 @Serializable
@@ -48,6 +44,8 @@ fun BhawsarApp() {
     var signedIn by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<MyProfileSummary?>(null) }
     var selectedTab by remember { mutableStateOf(MainTab.DISCOVER) }
+    var conversationId by remember { mutableStateOf("") }
+    var conversationName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
 
     suspend fun refreshAccount() {
@@ -58,14 +56,9 @@ fun BhawsarApp() {
             if (signedIn) {
                 val profiles = client.postgrest.rpc("get_my_profiles").decodeList<MyProfileSummary>()
                 profile = profiles.firstOrNull()
-            } else {
-                profile = null
-            }
-        } catch (error: Exception) {
-            message = error.message ?: "Could not connect to Supabase."
-        } finally {
-            loading = false
-        }
+            } else profile = null
+        } catch (e: Exception) { message = e.message ?: "Could not connect to Supabase." }
+        finally { loading = false }
     }
 
     LaunchedEffect(Unit) { refreshAccount() }
@@ -80,7 +73,7 @@ fun BhawsarApp() {
         profile!!.profileStatus == "draft" -> {
             Column(Modifier.fillMaxSize().padding(24.dp)) {
                 Text("Profile submitted", style = MaterialTheme.typography.headlineSmall)
-                Text("Your profile is awaiting administrator review. Discovery becomes available after approval.")
+                Text("Your profile is awaiting administrator review. Discovery starts after approval.")
                 Text("Name: ${profile!!.displayName}")
                 Text(message)
                 androidx.compose.material3.TextButton(
@@ -98,7 +91,7 @@ fun BhawsarApp() {
             }
         }
         else -> {
-            val currentProfile = profile!!
+            val current = profile!!
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 bottomBar = {
@@ -113,40 +106,34 @@ fun BhawsarApp() {
                         }
                     }
                 }
-            ) { innerPadding ->
-                Column(modifier = Modifier.padding(innerPadding)) {
+            ) { insets ->
+                Column(Modifier.padding(insets)) {
                     when (selectedTab) {
-                        MainTab.DISCOVER -> LiveDiscoverScreen(currentProfile.profileId)
-                        MainTab.DECISIONS -> PlaceholderScreen("Your own decisions will appear here. One-sided likes are private.")
-                        MainTab.MATCHES -> PlaceholderScreen("Active reciprocal matches will appear here.")
-                        MainTab.CHATS -> PlaceholderScreen("Chat is enabled only for active mutual matches.")
+                        MainTab.DISCOVER -> LiveDiscoverScreen(current.profileId)
+                        MainTab.DECISIONS -> LiveDecisionsScreen(current.profileId)
+                        MainTab.MATCHES -> LiveMatchesScreen(current.profileId) { id, name ->
+                            conversationId = id; conversationName = name; selectedTab = MainTab.CHATS
+                        }
+                        MainTab.CHATS -> if (conversationId.isBlank()) {
+                            LiveMatchesScreen(current.profileId, "Choose an active match to chat") { id, name ->
+                                conversationId = id; conversationName = name
+                            }
+                        } else LiveChatScreen(current.profileId, conversationId, conversationName) {
+                            selectedTab = MainTab.MATCHES
+                        }
                         MainTab.PROFILE -> Column(Modifier.padding(20.dp)) {
-                            Text(currentProfile.displayName, style = MaterialTheme.typography.headlineSmall)
-                            Text("Age: ${currentProfile.age}")
-                            Text("Community: ${currentProfile.community ?: "Not set"}")
-                            Text("City: ${currentProfile.city ?: "Not set"}")
-                            androidx.compose.material3.TextButton(
-                                onClick = {
-                                    scope.launch {
-                                        SupabaseClientProvider.client.auth.signOut()
-                                        refreshAccount()
-                                    }
-                                }
-                            ) { Text("Sign out") }
+                            Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
+                            Text("Age: ${current.age}")
+                            Text("Community: ${current.community ?: "Not set"}")
+                            Text("City: ${current.city ?: "Not set"}")
+                            Text("Status: ${current.profileStatus}")
+                            androidx.compose.material3.TextButton(onClick = {
+                                scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
+                            }) { Text("Sign out") }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun PlaceholderScreen(message: String) {
-    androidx.compose.foundation.layout.Box(
-        Modifier.fillMaxSize().padding(24.dp),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        Text(message)
     }
 }
