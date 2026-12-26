@@ -93,7 +93,7 @@ internal fun ProfileSetupScreen(
                         val parsedHeight = height.toIntOrNull()
                         require(parsedHeight == null || parsedHeight in 120..230) { "Enter a height between 120 and 230 cm." }
                         require(displayName.trim().length >= 2) { "Enter your full name." }
-                        SupabaseClientProvider.client.postgrest.rpc(
+                        SupabaseClientProvider.client.rpcWithParams(
                             "create_my_profile",
                             CreateMyProfileParams(
                                 displayName = displayName.trim(),
