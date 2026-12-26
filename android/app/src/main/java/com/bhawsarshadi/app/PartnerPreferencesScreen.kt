@@ -35,7 +35,15 @@ private data class StoredPartnerPreferences(
     @SerialName("max_age") val maxAge: Int? = null,
     @SerialName("min_height_cm") val minHeightCm: Int? = null,
     @SerialName("max_height_cm") val maxHeightCm: Int? = null,
-    @SerialName("preferred_genders") val preferredGenders: List<String> = emptyList()
+    @SerialName("preferred_genders") val preferredGenders: List<String> = emptyList(),
+    @SerialName("marital_statuses") val maritalStatuses: List<String> = emptyList(),
+    val communities: List<String> = emptyList(),
+    @SerialName("sub_communities") val subCommunities: List<String> = emptyList(),
+    val cities: List<String> = emptyList(),
+    val states: List<String> = emptyList(),
+    @SerialName("education_levels") val educationLevels: List<String> = emptyList(),
+    val occupations: List<String> = emptyList(),
+    @SerialName("income_ranges") val incomeRanges: List<String> = emptyList()
 )
 
 @Serializable
@@ -45,8 +53,19 @@ private data class SavePartnerPreferencesArgs(
     @SerialName("p_max_age") val maxAge: Int?,
     @SerialName("p_min_height_cm") val minHeightCm: Int?,
     @SerialName("p_max_height_cm") val maxHeightCm: Int?,
-    @SerialName("p_preferred_genders") val preferredGenders: List<String>
+    @SerialName("p_preferred_genders") val preferredGenders: List<String>,
+    @SerialName("p_marital_statuses") val maritalStatuses: List<String>,
+    @SerialName("p_communities") val communities: List<String>,
+    @SerialName("p_sub_communities") val subCommunities: List<String>,
+    @SerialName("p_cities") val cities: List<String>,
+    @SerialName("p_states") val states: List<String>,
+    @SerialName("p_education_levels") val educationLevels: List<String>,
+    @SerialName("p_occupations") val occupations: List<String>,
+    @SerialName("p_income_ranges") val incomeRanges: List<String>
 )
+
+private fun parsePreferenceList(value: String): List<String> =
+    value.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
 
 @Composable
 internal fun PartnerPreferencesScreen(profileId: String) {
@@ -56,6 +75,14 @@ internal fun PartnerPreferencesScreen(profileId: String) {
     var minHeight by remember(profileId) { mutableStateOf("") }
     var maxHeight by remember(profileId) { mutableStateOf("") }
     var preferredGenders by remember(profileId) { mutableStateOf(setOf<String>()) }
+    var maritalStatuses by remember(profileId) { mutableStateOf("") }
+    var communities by remember(profileId) { mutableStateOf("") }
+    var subCommunities by remember(profileId) { mutableStateOf("") }
+    var cities by remember(profileId) { mutableStateOf("") }
+    var states by remember(profileId) { mutableStateOf("") }
+    var educationLevels by remember(profileId) { mutableStateOf("") }
+    var occupations by remember(profileId) { mutableStateOf("") }
+    var incomeRanges by remember(profileId) { mutableStateOf("") }
     var loading by remember(profileId) { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var message by remember(profileId) {
@@ -73,10 +100,18 @@ internal fun PartnerPreferencesScreen(profileId: String) {
             minHeight = saved?.minHeightCm?.toString().orEmpty()
             maxHeight = saved?.maxHeightCm?.toString().orEmpty()
             preferredGenders = saved?.preferredGenders?.toSet().orEmpty()
+            maritalStatuses = saved?.maritalStatuses?.joinToString(", ").orEmpty()
+            communities = saved?.communities?.joinToString(", ").orEmpty()
+            subCommunities = saved?.subCommunities?.joinToString(", ").orEmpty()
+            cities = saved?.cities?.joinToString(", ").orEmpty()
+            states = saved?.states?.joinToString(", ").orEmpty()
+            educationLevels = saved?.educationLevels?.joinToString(", ").orEmpty()
+            occupations = saved?.occupations?.joinToString(", ").orEmpty()
+            incomeRanges = saved?.incomeRanges?.joinToString(", ").orEmpty()
             message = if (saved == null) {
                 "No preferences saved yet. Empty fields mean no limit."
             } else {
-                "Your saved preferences are loaded. Discovery applies two-way compatibility."
+                "Your saved preferences are loaded. Discovery applies two-way compatibility across all selected fields."
             }
         } catch (error: Exception) {
             message = error.message ?: "Could not load preferences."
@@ -157,6 +192,75 @@ internal fun PartnerPreferencesScreen(profileId: String) {
                 }
             }
         }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Additional preferences", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Enter one or more exact profile values separated by commas. Leave blank for no restriction. " +
+                        "Community remains subject to Bhawsar-only platform eligibility.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = maritalStatuses,
+                    onValueChange = { maritalStatuses = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Marital statuses") },
+                    placeholder = { Text("Never married, Divorced") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = communities,
+                    onValueChange = { communities = it.take(300) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Communities") },
+                    placeholder = { Text("Bhawsar") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = subCommunities,
+                    onValueChange = { subCommunities = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Sub-communities") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = cities,
+                    onValueChange = { cities = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Preferred cities") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = states,
+                    onValueChange = { states = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Preferred states") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = educationLevels,
+                    onValueChange = { educationLevels = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Education levels") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = occupations,
+                    onValueChange = { occupations = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Occupations") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = incomeRanges,
+                    onValueChange = { incomeRanges = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Income ranges") },
+                    singleLine = true
+                )
+            }
+        }
         Button(
             onClick = {
                 scope.launch {
@@ -178,17 +282,25 @@ internal fun PartnerPreferencesScreen(profileId: String) {
                         }
 
                         SupabaseClientProvider.client.rpcWithParams(
-                            "save_partner_preferences",
+                            "save_advanced_partner_preferences",
                             SavePartnerPreferencesArgs(
                                 profileId = profileId,
                                 minAge = minAgeValue,
                                 maxAge = maxAgeValue,
                                 minHeightCm = minHeightValue,
                                 maxHeightCm = maxHeightValue,
-                                preferredGenders = preferredGenders.sorted()
+                                preferredGenders = preferredGenders.sorted(),
+                                maritalStatuses = parsePreferenceList(maritalStatuses),
+                                communities = parsePreferenceList(communities),
+                                subCommunities = parsePreferenceList(subCommunities),
+                                cities = parsePreferenceList(cities),
+                                states = parsePreferenceList(states),
+                                educationLevels = parsePreferenceList(educationLevels),
+                                occupations = parsePreferenceList(occupations),
+                                incomeRanges = parsePreferenceList(incomeRanges)
                             )
                         )
-                        message = "Preferences saved. New discovery results will use two-way matching."
+                        message = "Preferences saved. Discovery will apply these filters against both profiles."
                     } catch (error: Exception) {
                         message = error.message ?: "Could not save preferences."
                     } finally {
