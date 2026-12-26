@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.weight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -25,6 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.storage
@@ -116,6 +127,37 @@ internal fun LiveDiscoverScreen(profileId: String) {
     var minAgeFilter by remember(profileId) { mutableStateOf("") }
     var maxAgeFilter by remember(profileId) { mutableStateOf("") }
     var cityFilter by remember(profileId) { mutableStateOf("") }
+    var filtersExpanded by remember(profileId) { mutableStateOf(false) }
+    val context = LocalContext.current
+    var showSwipeGuide by remember(profileId) {
+        mutableStateOf(!context.getSharedPreferences("bhawsar_shadi_ui", 0).getBoolean("swipe_guide_seen_$profileId", false))
+    }
+
+    fun recordDecision(decision: String) {
+        val target = profiles.getOrNull(index) ?: return
+        if (busy) return
+        scope.launch {
+            busy = true
+            try {
+                val result = SupabaseClientProvider.client.rpcWithParams(
+                    "record_swipe",
+                    RecordSwipeParams(profileId, target.profileId, decision)
+                ).decodeAs<SwipeResult>()
+                index++
+                message = when {
+                    result.matched -> "It's a match! You can now chat."
+                    index >= profiles.size && hasMore -> "Batch complete. Load more profiles to continue."
+                    index >= profiles.size -> "You've reached the end of the available profiles."
+                    decision == "interested" -> "Interest saved privately."
+                    else -> "Decision saved."
+                }
+            } catch (error: Exception) {
+                message = error.message ?: "Could not save decision."
+            } finally {
+                busy = false
+            }
+        }
+    }
 
     suspend fun loadProfiles(append: Boolean = false) {
         try {
@@ -176,71 +218,117 @@ internal fun LiveDiscoverScreen(profileId: String) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Discover", style = MaterialTheme.typography.headlineSmall)
+        TextButton(onClick = { showSwipeGuide = true }) {
+            Text("How swiping works")
+        }
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Search and filters", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it.take(100) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Name or keyword") },
-                    singleLine = true
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.FilterList, contentDescription = "Filters")
+                    Text("Filters", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+                    val activeFilters = listOf(searchText, minAgeFilter, maxAgeFilter, cityFilter).count { it.isNotBlank() }
+                    if (activeFilters > 0) {
+                        Text("$activeFilters active", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { filtersExpanded = !filtersExpanded }) {
+                        Text(if (filtersExpanded) "Hide" else "Show")
+                    }
+                }
+                if (filtersExpanded) {
                     OutlinedTextField(
-                        value = minAgeFilter,
-                        onValueChange = { minAgeFilter = it.filter(Char::isDigit).take(3) },
-                        modifier = Modifier.weight(1f),
-                        label = { Text("Min age") },
+                        value = searchText,
+                        onValueChange = { searchText = it.take(100) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Name or keyword") },
                         singleLine = true
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = minAgeFilter,
+                            onValueChange = { minAgeFilter = it.filter(Char::isDigit).take(3) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("Min age") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = maxAgeFilter,
+                            onValueChange = { maxAgeFilter = it.filter(Char::isDigit).take(3) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("Max age") },
+                            singleLine = true
+                        )
+                    }
                     OutlinedTextField(
-                        value = maxAgeFilter,
-                        onValueChange = { maxAgeFilter = it.filter(Char::isDigit).take(3) },
-                        modifier = Modifier.weight(1f),
-                        label = { Text("Max age") },
+                        value = cityFilter,
+                        onValueChange = { cityFilter = it.take(100) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("City") },
                         singleLine = true
                     )
-                }
-                OutlinedTextField(
-                    value = cityFilter,
-                    onValueChange = { cityFilter = it.take(100) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("City") },
-                    singleLine = true
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        enabled = !busy,
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                loadProfiles()
-                                busy = false
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    loadProfiles()
+                                    filtersExpanded = false
+                                    busy = false
+                                }
                             }
-                        }
-                    ) { Text("Apply filters") }
-                    OutlinedButton(
-                        enabled = !busy,
-                        onClick = {
-                            searchText = ""
-                            minAgeFilter = ""
-                            maxAgeFilter = ""
-                            cityFilter = ""
-                            scope.launch {
-                                busy = true
-                                loadProfiles()
-                                busy = false
+                        ) { Text("Apply filters") }
+                        OutlinedButton(
+                            enabled = !busy,
+                            onClick = {
+                                searchText = ""
+                                minAgeFilter = ""
+                                maxAgeFilter = ""
+                                cityFilter = ""
+                                scope.launch {
+                                    busy = true
+                                    loadProfiles()
+                                    filtersExpanded = false
+                                    busy = false
+                                }
                             }
-                        }
-                    ) { Text("Clear") }
+                        ) { Text("Clear") }
+                    }
+                    Text(
+                        "Results respect Bhawsar eligibility, blocks and both profiles' preferences.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Text(
-                    "Newest profiles first. Results still apply Bhawsar eligibility, blocks and both profiles' preferences.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
+        }
+        if (showSwipeGuide) {
+            AlertDialog(
+                onDismissRequest = {
+                    showSwipeGuide = false
+                    context.getSharedPreferences("bhawsar_shadi_ui", 0).edit().putBoolean("swipe_guide_seen_$profileId", true).apply()
+                },
+                title = { Text("How to discover profiles") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Swipe left")
+                            Text("Swipe LEFT — Not interested", modifier = Modifier.padding(start = 10.dp))
+                        }
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Icon(Icons.Filled.ArrowForward, contentDescription = "Swipe right")
+                            Text("Swipe RIGHT — Interested", modifier = Modifier.padding(start = 10.dp))
+                        }
+                        Text("You can also use the Interested and Uninterested buttons. A match happens only when both people choose Interested.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showSwipeGuide = false
+                        context.getSharedPreferences("bhawsar_shadi_ui", 0).edit().putBoolean("swipe_guide_seen_$profileId", true).apply()
+                    }) { Text("Got it") }
+                }
+            )
         }
         if (profile == null) {
             Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -274,7 +362,26 @@ internal fun LiveDiscoverScreen(profileId: String) {
                 }
             }
         } else {
-            Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .pointerInput(profile.profileId, busy) {
+                        var horizontalDrag = 0f
+                        detectHorizontalDragGestures(
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                horizontalDrag += dragAmount
+                            },
+                            onDragEnd = {
+                                if (horizontalDrag > 100f) recordDecision("interested")
+                                else if (horizontalDrag < -100f) recordDecision("uninterested")
+                                horizontalDrag = 0f
+                            },
+                            onDragCancel = { horizontalDrag = 0f }
+                        )
+                    }
+            ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     signedPrimaryPhotoUrl?.let { photoUrl ->
                         SupabasePhotoImage(
@@ -305,49 +412,12 @@ internal fun LiveDiscoverScreen(profileId: String) {
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     enabled = !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                SupabaseClientProvider.client.rpcWithParams(
-                                    "record_swipe",
-                                    RecordSwipeParams(profileId, profile.profileId, "uninterested")
-                                ).decodeAs<SwipeResult>()
-                                index++
-                                message = if (index >= profiles.size && hasMore) {
-                                    "Batch complete. Load more profiles to continue."
-                                } else if (index >= profiles.size) {
-                                    "You've reached the end of the available profiles."
-                                } else "Decision saved."
-                            } catch (error: Exception) {
-                                message = error.message ?: "Could not save decision."
-                            } finally { busy = false }
-                        }
-                    }
+                    onClick = { recordDecision("uninterested") }
                 ) { Text("Uninterested") }
                 Button(
                     modifier = Modifier.weight(1f),
                     enabled = !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                val result = SupabaseClientProvider.client.rpcWithParams(
-                                    "record_swipe",
-                                    RecordSwipeParams(profileId, profile.profileId, "interested")
-                                ).decodeAs<SwipeResult>()
-                                index++
-                                message = when {
-                                    result.matched -> "It's a match! You can now chat."
-                                    index >= profiles.size && hasMore -> "Batch complete. Load more profiles to continue."
-                                    index >= profiles.size -> "You've reached the end of the available profiles."
-                                    else -> "Interest saved privately."
-                                }
-                            } catch (error: Exception) {
-                                message = error.message ?: "Could not save decision."
-                            } finally { busy = false }
-                        }
-                    }
+                    onClick = { recordDecision("interested") }
                 ) { Text("Interested") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
