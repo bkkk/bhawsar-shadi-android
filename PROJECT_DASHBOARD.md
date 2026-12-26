@@ -160,3 +160,10 @@
 - Research confirms common push orchestration alternatives do not replace Android's transport: OneSignal requires an FCM service-account private key and Android Firebase config; Amazon SNS also requires FCM credentials for Android. Use native FCM directly through the Firebase/Google consoles to avoid an extra vendor/account and unnecessary integration complexity.
 - The Google Cloud project exists, but Firebase project registration, Android app registration, FCM credentials, Android SDK, token registration and server sender are still pending.
 - Current live counts: 1 Auth user, 1 active admin, 0 profiles, 0 matches, 0 messages, 0 device tokens.
+
+
+## Password recovery redirect fix — 26 December 2026
+- Fixed the admin password-reset request so its `redirectTo` is always the production URL `https://bhawsar-shadi-admin.vercel.app/?mode=reset`; it no longer derives the redirect from `window.location.origin`, which sent local requests to `localhost:3000`.
+- Production Vercel deployment from commit `6e617369ae88438bcca1ab3f8da7a1283be0c583` reached **READY**.
+- Owner action: in Supabase Authentication → URL Configuration, set Site URL to `https://bhawsar-shadi-admin.vercel.app` and allow `https://bhawsar-shadi-admin.vercel.app/**`. Then request a fresh reset email from the production dashboard; previously sent links still contain their original localhost redirect.
+- Actual email-click and password-update acceptance test remains pending.
