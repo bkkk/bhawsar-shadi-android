@@ -48,6 +48,7 @@ export default function AdminHome() {
   const [photoId, setPhotoId] = useState("");
   const [conversationId, setConversationId] = useState("");
   const [chatMessages, setChatMessages] = useState<Row[]>([]);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [newAdminId, setNewAdminId] = useState("");
   const [newAdminRole, setNewAdminRole] = useState<Role>("moderator");
   const [profileAccountId, setProfileAccountId] = useState("");
@@ -205,6 +206,32 @@ export default function AdminHome() {
     } catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
     finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (!supabase || active !== "photos" || role === "support_admin") {
+      setPhotoUrls({});
+      return;
+    }
+    let cancelled = false;
+    const pending = rows.filter((row) => typeof row.storage_path === "string");
+    if (pending.length === 0) {
+      setPhotoUrls({});
+      return;
+    }
+    void Promise.all(pending.map(async (row) => {
+      const photoId = str(row.photo_id);
+      const path = str(row.storage_path);
+      const { data, error: signedUrlError } = await supabase.storage
+        .from("profile-photos")
+        .createSignedUrl(path, 5 * 60);
+      return signedUrlError || !data?.signedUrl ? null : [photoId, data.signedUrl] as const;
+    })).then((entries) => {
+      if (!cancelled) {
+        setPhotoUrls(Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => entry !== null)));
+      }
+    });
+    return () => { cancelled = true; };
+  }, [supabase, active, role, rows]);
 
   const current = sections.find((s) => s.id === active)!;
   const stats = rows[0] || {};
@@ -397,9 +424,10 @@ export default function AdminHome() {
         {rows.length > 0 && !["overview"].includes(active) && (
           <article className="panel-card data-panel">
             <div className="card-head"><h3>{current.label} results</h3><span>{rows.length} rows</span></div>
-            <div className="table-wrap"><table><thead><tr>{Object.keys(rows[0]).map(k=><th key={k}>{k.replaceAll("_"," ")}</th>)}{["profiles","reports","photos","chats"].includes(active) && <th>select</th>}</tr></thead>
+            <div className="table-wrap"><table><thead><tr>{Object.keys(rows[0]).map(k=><th key={k}>{k.replaceAll("_"," ")}</th>)}{active === "photos" && <th>Preview</th>}{["profiles","reports","photos","chats"].includes(active) && <th>select</th>}</tr></thead>
               <tbody>{rows.map((row,i)=><tr key={str(row.profile_id||row.report_id||row.photo_id||row.match_id||row.swipe_id||row.conversation_id||row.user_id||row.audit_id)||i}>
                 {Object.entries(row).map(([k,v])=><td key={k}>{tableValue(v)}</td>)}
+                {active==="photos" && <td>{photoUrls[str(row.photo_id)] ? <img className="photo-preview" src={photoUrls[str(row.photo_id)]} alt={`Pending photo for ${str(row.display_name)}`} /> : <span>Preview unavailable</span>}</td>}
                 {active==="profiles" && <td><button onClick={()=>setProfileId(str(row.profile_id))}>Use</button></td>}
                 {active==="reports" && <td><button onClick={()=>setReportId(str(row.report_id))}>Use</button></td>}
                 {active==="photos" && <td><button onClick={()=>setPhotoId(str(row.photo_id))}>Use</button></td>}
