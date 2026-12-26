@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -63,7 +64,20 @@ fun BhawsarApp() {
         finally { loading = false }
     }
 
-    LaunchedEffect(Unit) { refreshAccount() }
+    LaunchedEffect(Unit) {
+        refreshAccount()
+        SupabaseClientProvider.client.auth.sessionStatus.collect { session ->
+            when (session) {
+                is SessionStatus.Authenticated -> refreshAccount()
+                is SessionStatus.NotAuthenticated -> {
+                    signedIn = false
+                    profile = null
+                    loading = false
+                }
+                else -> Unit
+            }
+        }
+    }
 
     when {
         loading -> Text("Connecting to Bhawsar Shadi…", modifier = Modifier.padding(24.dp))
