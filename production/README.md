@@ -21,7 +21,7 @@ Twenty-four migration history entries are applied (23 unique migration files; mi
 
 ## Repository areas
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51910487374 passed (run #57) and uploaded the latest debug APK. It includes Partner Preferences, Profile Editor, managed-family-profile switching, family-consent enforcement, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027 at 06:41 UTC. Device testing and a signed release are still pending.
-- `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
+- `admin-web/` — Supabase-authenticated admin console; latest CI typecheck/build passed (run #8), including private photo previews for Moderator/Super Admin. It is not deployed yet.
 - `supabase/migrations/` — migrations and security hardening applied to the connected project.
 - `production/` — implementation plan, architecture, bootstrap guide, Vercel deployment guide, Privacy Policy/Terms/Community Guidelines drafts and pilot acceptance/security test plan.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
@@ -36,6 +36,7 @@ Twenty-four migration history entries are applied (23 unique migration files; mi
 - Added Report and Block actions to discovery.
 - Added managed-profile switcher and add-family-profile flow. New profiles are selected after submission and stay pending approval until reviewed.
 - Added migration 023 and an explicit adult-family-member permission checkbox; the backend rejects family-profile creation unless the confirmation is included.
+- Added Moderator/Super Admin private photo previews in the admin photo queue using five-minute signed URLs; Support Admin remains excluded by the existing Storage RLS policy.
 - Added migration 021 to publish only messages, matches and conversations for RLS-filtered Realtime; app-side chat subscription compiles in CI.
 - Deployed authenticated `delete-account` Edge Function and added a typed DELETE confirmation action for all signed-in states (including pre-profile and draft accounts); real-user deletion testing remains outstanding.
 - Added migration 022 to revoke direct client UPDATE on profiles and add reversible owner-controlled hide-from-discovery.
