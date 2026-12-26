@@ -92,28 +92,28 @@ private suspend fun compressPickedImage(context: android.content.Context, uri: U
 
         var quality = 86
         var output = ByteArray(0)
-        repeat(8) {
+        var attempt = 0
+        while (attempt < 8) {
             val buffer = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, quality, buffer)
             output = buffer.toByteArray()
             buffer.close()
-            if (output.size <= MAX_PHOTO_BYTES) return@repeat
+            if (output.size <= MAX_PHOTO_BYTES) break
+
             if (quality > 58) {
                 quality -= 8
             } else {
-                val nextWidth = (bitmap.width * 0.82f).toInt().coerceAtLeast(480)
-                val nextHeight = (bitmap.height * 0.82f).toInt().coerceAtLeast(480)
-                if (nextWidth >= bitmap.width || nextHeight >= bitmap.height) return@repeat
+                val nextWidth = (bitmap.width * 0.82f).toInt().coerceAtLeast(1)
+                val nextHeight = (bitmap.height * 0.82f).toInt().coerceAtLeast(1)
+                if (nextWidth >= bitmap.width || nextHeight >= bitmap.height) break
                 val smaller = Bitmap.createScaledBitmap(bitmap, nextWidth, nextHeight, true)
                 bitmap.recycle()
                 bitmap = smaller
                 quality = 78
             }
+            attempt++
         }
         bitmap.recycle()
-        require(output.size in 1..MAX_PHOTO_BYTES) {
-            "Image could not be compressed below 3 MB. Choose a smaller image."
-        }
         output
     }
 
@@ -244,7 +244,7 @@ internal fun ProfilePhotosScreen(profileId: String, onBack: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth().height(220.dp)
                                 )
                             } ?: Text(
-                                "Preview unavailable while photo is pending, rejected, or private.",
+                                "Preview unavailable. Try refreshing the photo list.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text("Review: ${photo.moderationStatus}")
