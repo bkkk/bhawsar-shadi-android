@@ -77,3 +77,22 @@ textarea { display: block; width: 100%; min-height: 100px; border: 1px solid var
 footer { text-align: center; margin: 28px 0 0; color: #a2a09c; font-size: 10px; }
 @media (max-width: 900px) { .admin-shell { grid-template-columns: 220px minmax(0, 1fr); } .main-panel { padding: 0 22px 24px; } .metric-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 650px) { .admin-shell { grid-template-columns: 1fr; } .sidebar { position: static; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); } .brand { padding-bottom: 12px; } .nav-label, .sidebar-footer { display: none; } .sidebar nav { display: flex; overflow: auto; } .nav-item { flex: 0 0 auto; padding: 9px; font-size: 11px; } .main-panel { padding: 0 14px 22px; } .topbar { min-height: 76px; } .admin-chip { display: none; } .content-grid, .limit-grid { grid-template-columns: 1fr; } .section-heading { align-items: flex-start; } }
+
+
+.login-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f2ee;color:#29221f}
+.login-card{width:min(100%,430px);background:#fff;border:1px solid #e8ddd5;border-radius:22px;padding:30px;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 40px #35231912}
+.login-card h1{margin:0;font-size:28px}.login-card p{color:#71645c;margin:0}
+.login-card label,.toolbar label,.action-panel label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.login-card input,.toolbar input,.action-panel input,.action-panel select,.action-panel textarea{width:100%;border:1px solid #d8cbc2;border-radius:10px;padding:11px;background:#fff;color:#29221f}
+.login-card small,.action-panel small{color:#71645c;line-height:1.5}
+.login-card code{font-size:12px;overflow-wrap:anywhere;background:#f6f1ec;padding:8px;border-radius:8px}
+.login-card .primary-button,.action-panel .primary-button{border:0;border-radius:10px;padding:12px 16px;background:#6d3e2d;color:#fff;font-weight:700;cursor:pointer}
+.primary-button:disabled{opacity:.5;cursor:not-allowed}
+.toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.toolbar label{min-width:200px;flex:1}
+.admin-chip button,.data-panel button{border:1px solid #d8cbc2;border-radius:8px;padding:7px 10px;background:#fff;cursor:pointer}
+.error-text,.error-banner{color:#a52d23}.error-banner{background:#fff0ed;border:1px solid #f0c4bc;border-radius:10px;padding:12px;margin:12px 0}
+.action-panel{display:grid;gap:12px;margin-bottom:16px}.action-panel h3{margin:0}
+.data-panel{overflow:hidden}.table-wrap{overflow:auto;max-width:100%}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #eee5df;vertical-align:top;max-width:280px;overflow-wrap:anywhere}th{font-weight:700;color:#715b50;background:#faf7f4}
+.chat-line{border-top:1px solid #eee5df;padding:12px 0}.chat-line time{margin-left:12px;color:#80746d;font-size:12px}.chat-line p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){.toolbar{align-items:stretch;flex-direction:column}.admin-chip{max-width:100%;overflow-wrap:anywhere}.login-card{padding:22px}}
