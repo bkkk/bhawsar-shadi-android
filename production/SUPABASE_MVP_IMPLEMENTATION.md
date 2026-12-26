@@ -37,7 +37,7 @@ Native Android matrimonial app for Bhawsar community discovery, with a separate 
 | API | Supabase Data API + PostgreSQL RPC | Discovery, swipes, messages and admin operations |
 | Photos | Private Supabase Storage | User photos; approved, authorized signed access |
 | Realtime | Supabase Realtime | Active-match chat and user-owned updates |
-| Server operations | Supabase Edge Functions | FCM, account deletion, retention cleanup and workflows needing server secrets |
+| Server operations | Supabase Edge Functions | Authenticated account deletion, FCM, retention cleanup and workflows needing server secrets |
 | Push | Firebase Cloud Messaging | Android push, delivered from trusted server code |
 | Admin console | Separate Next.js web application | Moderation, support and audited operations |
 | Source / CI | GitHub + GitHub Actions | Code review, SQL checks, Android build and release pipeline |
@@ -116,7 +116,7 @@ The Android source in `android/` now includes:
 - Realtime publication is enabled for messages/matches/conversations; chat subscriptions compile in CI; physical-device delivery tests remain outstanding.
 - No service-role key or database password is placed in the client.
 
-**Not complete:** hide-profile/delete-account UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
+**Not complete:** push notifications, device acceptance tests, account-deletion test on a real test account and production privacy/legal review. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
 
 ## Admin console status
 
@@ -136,7 +136,7 @@ The first Super Admin must be bootstrapped manually for a real, existing Auth us
 ### Phase 1 — Database hardening
 - Apply migrations in order to staging.
 - Add missing update timestamp triggers, safe owner profile update APIs, production discovery pagination/cursor design and rate limits.
-- Add Edge Functions for notifications, account deletion and expired-data cleanup.
+- Add Edge Functions for notifications and expired-data cleanup; authenticated account deletion is now deployed.
 - Verify Storage paths, signed URL access and photo moderation.
 - Run database lint and automated RLS/authorization tests.
 
