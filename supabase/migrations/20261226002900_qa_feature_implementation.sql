@@ -5,11 +5,11 @@
 create or replace function public.create_my_profile(
   p_display_name text,
   p_gender text,
+  p_date_of_birth date,
   p_height_cm smallint default null,
   p_community text default 'Bhawsar',
   p_city text default null,
   p_state text default null,
-  p_date_of_birth date,
   p_profile_for text default 'self',
   p_family_member_consent boolean default false
 )
@@ -99,8 +99,8 @@ $$;
 -- Disable all legacy overloads which accepted a caller-supplied age.
 revoke all on function public.create_my_profile(text,text,smallint,smallint,text,text,text,text) from public, anon, authenticated;
 revoke all on function public.create_my_profile(text,text,smallint,smallint,text,text,text,text,boolean) from public, anon, authenticated;
-revoke all on function public.create_my_profile(text,text,smallint,smallint,text,text,text,text,date,text,boolean) from public, anon, authenticated;
-grant execute on function public.create_my_profile(text,text,smallint,text,text,text,date,text,boolean) to authenticated;
+revoke all on function public.create_my_profile(text,text,date,smallint,text,text,text,text,boolean) from public, anon, authenticated;
+grant execute on function public.create_my_profile(text,text,date,smallint,text,text,text,text,boolean) to authenticated;
 
 -- Enforce the verified-user activation rule in the existing profile guard trigger.
 -- Direct inserts are revoked from authenticated clients; creation is only through the owner-bound RPC.
@@ -139,7 +139,7 @@ create or replace function public.update_my_profile(
   p_profile_id uuid,
   p_display_name text,
   p_gender text,
-  p_age smallint,
+  p_date_of_birth date,
   p_height_cm smallint default null,
   p_marital_status text default null,
   p_sub_community text default null,
@@ -152,8 +152,7 @@ create or replace function public.update_my_profile(
   p_occupation text default null,
   p_income_range text default null,
   p_about text default null,
-  p_family_summary text default null,
-  p_date_of_birth date
+  p_family_summary text default null
 )
 returns void
 language plpgsql
@@ -218,8 +217,8 @@ end;
 $$;
 
 revoke all on function public.update_my_profile(uuid,text,text,smallint,smallint,text,text,text,text,text,text,text,text,text,text,text,text) from public, anon, authenticated;
-revoke all on function public.update_my_profile(uuid,text,text,smallint,smallint,text,text,text,text,text,text,text,text,text,text,text,text,date) from public, anon, authenticated;
-grant execute on function public.update_my_profile(uuid,text,text,smallint,smallint,text,text,text,text,text,text,text,text,text,text,text,text,date) to authenticated;
+revoke all on function public.update_my_profile(uuid,text,text,date,smallint,text,text,text,text,text,text,text,text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.update_my_profile(uuid,text,text,date,smallint,text,text,text,text,text,text,text,text,text,text,text,text) to authenticated;
 
 -- Return private DOB only to the signed-in owner; age is derived from DOB.
 drop function if exists public.get_my_profiles();
