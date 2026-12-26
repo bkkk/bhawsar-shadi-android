@@ -50,6 +50,12 @@ export default function AdminHome() {
   const [chatMessages, setChatMessages] = useState<Row[]>([]);
   const [newAdminId, setNewAdminId] = useState("");
   const [newAdminRole, setNewAdminRole] = useState<Role>("moderator");
+  const [profileAccountId, setProfileAccountId] = useState("");
+  const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileGender, setProfileGender] = useState("woman");
+  const [profileAge, setProfileAge] = useState("18");
+  const [profileCommunity, setProfileCommunity] = useState("Bhawsar");
+  const [profileCity, setProfileCity] = useState("");
   const [settingKey, setSettingKey] = useState("discovery_policy");
   const [settingJson, setSettingJson] = useState("");
   const [status, setStatus] = useState("active");
@@ -338,6 +344,24 @@ export default function AdminHome() {
               p_daily_swipe_limit:restriction.swipeLimit,p_daily_message_limit:restriction.messageLimit,p_max_active_matches:restriction.matchLimit,
               p_expires_at:null
             })}>Save restrictions</button>
+          </article>
+        )}
+
+        {active === "profiles" && role !== "support_admin" && (
+          <article className="panel-card action-panel">
+            <h3>Create a profile for an existing Auth account</h3>
+            <label>Auth user UUID<input value={profileAccountId} onChange={e => setProfileAccountId(e.target.value)} /></label>
+            <label>Display name<input value={profileDisplayName} onChange={e => setProfileDisplayName(e.target.value)} /></label>
+            <label>Gender<select value={profileGender} onChange={e => setProfileGender(e.target.value)}><option value="woman">woman</option><option value="man">man</option><option value="non_binary">non_binary</option><option value="prefer_not_to_say">prefer_not_to_say</option></select></label>
+            <label>Age<input type="number" min="18" max="100" value={profileAge} onChange={e => setProfileAge(e.target.value)} /></label>
+            <label>Community<input value={profileCommunity} onChange={e => setProfileCommunity(e.target.value)} /></label>
+            <label>City<input value={profileCity} onChange={e => setProfileCity(e.target.value)} /></label>
+            <button className="primary-button" disabled={busy || !profileAccountId || profileDisplayName.trim().length < 2}
+              onClick={() => void action("admin_create_profile", {
+                p_account_user_id:profileAccountId,p_display_name:profileDisplayName.trim(),p_gender:profileGender,
+                p_age:Number(profileAge),p_community:profileCommunity,p_city:profileCity || null
+              })}>Create draft profile</button>
+            <small>The Auth account must exist already. New profiles are created as drafts and require review before discovery.</small>
           </article>
         )}
 
