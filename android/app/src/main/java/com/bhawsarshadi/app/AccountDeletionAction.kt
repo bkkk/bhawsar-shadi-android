@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
 import kotlinx.coroutines.launch
@@ -48,7 +49,7 @@ internal fun AccountDeletionAction(
             onDismissRequest = { if (!busy) open = false },
             title = { Text("Permanently delete your account?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(androidx.compose.ui.unit.dp(8))) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "This permanently deletes your login, every profile managed by this account, " +
                             "matches, chats, decisions and profile photo records. The server will also remove private photos. " +
