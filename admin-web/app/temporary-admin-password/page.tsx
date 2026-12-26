@@ -63,7 +63,7 @@ export default function TemporaryAdminPasswordPage() {
         <label style={{display:"grid",gap:6,fontWeight:600}}>Confirm password
           <input type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)} style={{padding:13,border:"1px solid #d8cbc2",borderRadius:10}} />
         </label>
-        <button onClick={submit} disabled={busy || !password || !confirm} style={{padding:14,border:0,borderRadius:10,background:"#6d3e2d",color:"#fff",fontWeight:700,opacity:busy?.6:1}}>{busy ? "Updating password…" : "Set password and sign in"}</button>
+        <button onClick={submit} disabled={busy || !password || !confirm} style={{padding:14,border:0,borderRadius:10,background:"#6d3e2d",color:"#fff",fontWeight:700,opacity:busy ? 0.6 : 1}}>{busy ? "Updating password…" : "Set password and sign in"}</button>
         {message && <p role="status" style={{color:"#246b42"}}>{message}</p>}
         {error && <p role="alert" style={{color:"#a52d23"}}>{error}</p>}
         <small style={{color:"#71645c"}}>At least 12 characters. Your password is sent directly to Supabase over HTTPS, never saved in this page or in GitHub.</small>
