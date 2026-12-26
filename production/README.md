@@ -17,13 +17,13 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Twenty-two migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. The database health check returned no health warnings. Security lint still shows authenticated-callable SECURITY DEFINER functions; they check roles/ownership internally but must be independently tested before real-user launch.
+Twenty-two migration entries are applied (migration 019 was safely re-applied idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 35 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
 
 ## Repository areas
 - `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51908604173 passed (run #54) and uploaded the latest debug APK. It includes Partner Preferences, Profile Editor, managed-family-profile switching, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027. Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
 - `supabase/migrations/` — migrations and security hardening applied to the connected project.
-- `production/` — implementation plan, architecture, bootstrap guide and draft Privacy Policy, Terms and Community Guidelines for legal review.
+- `production/` — implementation plan, architecture, bootstrap guide, Privacy Policy/Terms/Community Guidelines drafts and pilot acceptance/security test plan.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
 ## Latest implementation updates (26 December 2026)
@@ -56,7 +56,7 @@ Twenty-two migration entries are applied (migration 019 was safely re-applied id
 5. Connect Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` before deploying the admin app.
 6. Configure Firebase and deploy trusted server-side push functions before enabling push notifications.
 
-## Remaining release work
+See `production/PILOT_ACCEPTANCE_TEST_PLAN.md` for the staging security and end-to-end test matrix. `production/PRIVACY_POLICY_DRAFT.md`, `TERMS_DRAFT.md` and `COMMUNITY_GUIDELINES_DRAFT.md` are drafts only; complete contacts, retention periods and legal review before publishing.\n\n## Remaining release work
 FCM, retention jobs, staging validation, formal security tests, backups/restore, privacy/terms/safety review, real-account deletion test and Play Store signing/release are still outstanding. This is not a production-ready service.
 
 Never commit Supabase service-role keys, database passwords, OAuth client secrets, FCM service-account credentials or real user data. Only the Supabase URL and publishable key may be present in a client build.
