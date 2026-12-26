@@ -17,13 +17,13 @@
 - Project ref: `skpllabqjtapfooeygsk`
 - Dashboard: https://supabase.com/dashboard/project/skpllabqjtapfooeygsk
 
-Twenty-three migration history entries are applied (22 unique migration files; migration 019 was applied twice idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 35 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
+Twenty-four migration history entries are applied (23 unique migration files; migration 019 was applied twice idempotently) to the newly created, currently empty database. The private `profile-photos` bucket exists. No critical database advisor issues are reported. The advisor still reports 35 authenticated-callable SECURITY DEFINER functions: these include app/admin RPCs and RLS helpers with explicit search_path and owner/role checks, but must be independently tested before real-user launch.
 
 ## Repository areas
-- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51908604173 passed (run #54) and uploaded the latest debug APK. It includes Partner Preferences, Profile Editor, managed-family-profile switching, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027. Device testing and a signed release are still pending.
+- `android/` — native Android app with email auth, draft profile creation, live discovery/swipes, decisions, matches and chat source code. Android GitHub Actions run 51910487374 passed (run #57) and uploaded the latest debug APK. It includes Partner Preferences, Profile Editor, managed-family-profile switching, family-consent enforcement, private photo management, Report/Block, hide-from-discovery, typed account deletion and Realtime chat subscriptions. Artifact expires 9 January 2027 at 06:41 UTC. Device testing and a signed release are still pending.
 - `admin-web/` — Supabase-authenticated admin console; CI typecheck/build passed. It is not deployed yet.
 - `supabase/migrations/` — migrations and security hardening applied to the connected project.
-- `production/` — implementation plan, architecture, bootstrap guide, Privacy Policy/Terms/Community Guidelines drafts and pilot acceptance/security test plan.
+- `production/` — implementation plan, architecture, bootstrap guide, Vercel deployment guide, Privacy Policy/Terms/Community Guidelines drafts and pilot acceptance/security test plan.
 - `production/backend/` — legacy AWS/NestJS exploration only; do not deploy in parallel.
 
 ## Latest implementation updates (26 December 2026)
