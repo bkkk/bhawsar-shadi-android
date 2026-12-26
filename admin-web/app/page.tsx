@@ -146,7 +146,7 @@ export default function AdminHome() {
     setBusy(true); setError(""); setNotice("");
     try {
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/?mode=reset`
+        redirectTo: "https://bhawsar-shadi-admin.vercel.app/?mode=reset"
       });
       if (resetError) throw resetError;
       setNotice("If an account exists for this email, a password-reset link has been sent. Check your inbox and spam folder.");
