@@ -1,6 +1,10 @@
 # Bootstrap the first Bhawsar Shadi Super Admin
 
-This is a one-time manual bootstrap for the first administrator. Do not put this SQL in a public API, Android app or browser JavaScript.
+<aside>
+**Completed on 26 December 2026.** The project's only email-confirmed Auth account has been assigned the active `super_admin` role. The bootstrap action was recorded in `admin_audit_logs`. Do not run the SQL below again unless you are deliberately recovering a database after verifying its current admin state.
+</aside>
+
+This is a one-time owner-level recovery procedure only. Never put this SQL in a public API, Android app or browser JavaScript.
 
 ## Steps
 1. Create a normal user account using a trusted email address (email signup in the app or Supabase Dashboard > Authentication > Users).
@@ -16,4 +20,4 @@ on conflict (user_id) do update
 set role = 'super_admin', is_active = true;
 ```
 
-The account must already exist in `auth.users`. This step cannot be safely automated until the owner identifies the actual Auth account. Never create an admin account for an unverified email or expose an admin self-promotion endpoint.
+The account must already exist in `auth.users` and have a confirmed email. This project already has its first active Super Admin; this document is retained for recovery/reference. Never create an admin account for an unverified email or expose an admin self-promotion endpoint.
