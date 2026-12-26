@@ -53,3 +53,17 @@ Only send notifications for legitimate events such as a mutual match, a message 
 - A/B receive active-match messages; User C receives nothing.
 - No incoming-like notification is sent for a one-sided decision.
 - Server rejects attempts to send to arbitrary tokens or spoof recipients.
+
+
+## ChatGPT plugin and alternative-provider note — 26 December 2026
+The Firebase ChatGPT plugin is optional and is not required to configure or use Firebase Cloud Messaging. The Firebase project and FCM can be configured manually in Firebase Console.
+
+A different push orchestration vendor does not eliminate FCM for ordinary Android devices with Google Play services:
+- OneSignal's official Android setup requires an FCM service-account private key and an Android Firebase configuration file: https://documentation.onesignal.com/docs/en/android-firebase-credentials
+- OneSignal's mobile setup checklist names FCM as the Android platform credential: https://documentation.onesignal.com/docs/en/mobile-push-setup
+- Amazon SNS Android mobile push also requires FCM credentials: https://docs.aws.amazon.com/push-notifications/latest/userguide/mobile-push.html
+
+**Project decision:** use native FCM directly and avoid adding OneSignal/Pushwoosh/Amazon SNS for the initial low-cost pilot. This keeps the architecture simpler and avoids another provider account. The owner can later choose OneSignal as a management/analytics layer, but it will still require Firebase FCM credentials.
+
+## Existing Google Cloud project
+The owner created the Google Cloud project `Bhawsar Shadi` (`bhawsar-shadi`). In Firebase Console, select/add Firebase to this existing Google Cloud project rather than creating a second unrelated project. Then register Android package `com.bhawsarshadi.app` and download `google-services.json` locally to `android/app/`.
