@@ -2,10 +2,12 @@ package com.bhawsarshadi.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
@@ -18,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.jan.supabase.postgrest.postgrest
@@ -34,7 +37,8 @@ private data class CreateMyProfileParams(
     @SerialName("p_community") val community: String,
     @SerialName("p_city") val city: String?,
     @SerialName("p_state") val state: String?,
-    @SerialName("p_profile_for") val profileFor: String
+    @SerialName("p_profile_for") val profileFor: String,
+    @SerialName("p_family_member_consent") val familyMemberConsent: Boolean
 )
 
 @Composable
@@ -46,6 +50,7 @@ internal fun ProfileSetupScreen(
     var displayName by remember { mutableStateOf("") }
     var profileFor by remember { mutableStateOf("self") }
     var profileForMenu by remember { mutableStateOf(false) }
+    var familyMemberConsent by remember { mutableStateOf(false) }
     var gender by remember { mutableStateOf("woman") }
     var genderMenu by remember { mutableStateOf(false) }
     var age by remember { mutableStateOf("") }
@@ -66,8 +71,27 @@ internal fun ProfileSetupScreen(
             TextButton(onClick = { profileForMenu = true }) { Text("Profile created for: $profileFor") }
             DropdownMenu(expanded = profileForMenu, onDismissRequest = { profileForMenu = false }) {
                 listOf("self", "son", "daughter", "brother", "sister", "relative").forEach { value ->
-                    DropdownMenuItem(text = { Text(value) }, onClick = { profileFor = value; profileForMenu = false })
+                    DropdownMenuItem(text = { Text(value) }, onClick = {
+                        profileFor = value
+                        profileForMenu = false
+                        if (value == "self") familyMemberConsent = false
+                    })
                 }
+            }
+        }
+        if (profileFor != "self") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Checkbox(
+                    checked = familyMemberConsent,
+                    onCheckedChange = { familyMemberConsent = it },
+                    enabled = !busy
+                )
+                Text(
+                    "I am authorized to create this profile for an adult family member and have their permission."
+                )
             }
         }
         Column {
@@ -93,6 +117,9 @@ internal fun ProfileSetupScreen(
                         val parsedHeight = height.toIntOrNull()
                         require(parsedHeight == null || parsedHeight in 120..230) { "Enter a height between 120 and 230 cm." }
                         require(displayName.trim().length >= 2) { "Enter your full name." }
+                        require(profileFor == "self" || familyMemberConsent) {
+                            "Confirm that the adult family member has given permission."
+                        }
                         val newProfileId = SupabaseClientProvider.client.rpcWithParams(
                             "create_my_profile",
                             CreateMyProfileParams(
@@ -103,7 +130,8 @@ internal fun ProfileSetupScreen(
                                 community = community.trim().ifBlank { "Bhawsar" },
                                 city = city.trim().ifBlank { null },
                                 state = state.trim().ifBlank { null },
-                                profileFor = profileFor
+                                profileFor = profileFor,
+                                familyMemberConsent = familyMemberConsent
                             )
                         ).decodeAs<String>()
                         message = "Profile submitted for review."
