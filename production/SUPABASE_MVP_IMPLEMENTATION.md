@@ -78,7 +78,7 @@ The migrations are applied to a currently empty project, but this is not a produ
 - send_match_message() checks account ownership, active match, participant membership, blocks and restrictions.
 - Participants can read chat only while that match is active. Admin chat review is via a separate role-checked RPC with audit.
 - Discovery returns an explicit public-safe field allow-list and filters blocks, suspensions, restrictions and both users' preferences.
-- The discovery policy is deliberately seeded as not_configured; an admin must explicitly choose all, selected_communities or bhawsar_only before discovery works. Registration policy is separately configurable.
+- Registration and discovery policies are both configured as `bhawsar_only` (26 December 2026). Profile creation rejects non-Bhawsar community values, and discovery returns only profiles whose community is Bhawsar.
 - Private contact fields, exact DOB and private notes must never be returned by discovery.
 - No client app may hold a service-role key, database password, FCM credential or OAuth client secret.
 
@@ -89,7 +89,7 @@ The initial Supabase project has been created in the Mumbai region:
 - Fourteen migrations are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
 - The private `profile-photos` Storage bucket exists.
 - Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
-- Registration and discovery policies remain `not_configured`. New profiles and discovery stay blocked until the owner chooses the policy.
+- Registration and discovery policies are now `bhawsar_only`. Public profile creation is limited to Bhawsar community profiles; discovery is restricted to Bhawsar profiles and still applies each user's mutual preference filters.
 
 ## Android implementation status
 
