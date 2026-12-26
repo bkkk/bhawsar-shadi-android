@@ -16,6 +16,8 @@
 | REG-05 | Create a profile for son/daughter/sibling/relative | Only adult profile data can be submitted; profile remains owned by the signed-in account | Profile owner and profile_for |
 | REG-06 | Sign in from a second account and try to read/update User A profile | Access is denied by RLS/owner-checked RPC | SQL/API response |
 | REG-07 | Create two family profiles under one account | Both profiles appear in managed-profile switcher and can be selected independently | Android screen recording |
+| REG-08 | Create a profile for an adult family member without the permission checkbox / direct RPC consent flag | Server rejects the request; old eight-argument RPC overload is not executable by authenticated users | RPC permission and error response |
+| REG-09 | Create a family profile with explicit permission confirmation | Profile is created in draft with server-side consent timestamp/account ID | Profile row; do not store the relative's unnecessary private data |
 
 ## 2. Profile approval, visibility and moderation
 
