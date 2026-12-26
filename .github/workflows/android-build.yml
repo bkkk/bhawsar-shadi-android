@@ -37,7 +37,7 @@ jobs:
         run: >-
           gradle -p android assembleDebug --no-daemon
           -PSUPABASE_URL=https://skpllabqjtapfooeygsk.supabase.co
-          -PSUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_placeholder
+          -PSUPABASE_PUBLISHABLE_KEY=sb_publishable_RUCfQLENyORESEcHl8sodg_3nvv1M6l
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
