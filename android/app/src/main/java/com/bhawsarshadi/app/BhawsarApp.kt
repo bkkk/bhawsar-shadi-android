@@ -158,7 +158,7 @@ fun BhawsarApp() {
                             Text("Status: ${current.profileStatus}")
                             Button(
                                 onClick = { editingProfile = true },
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxWidth()
                             ) { Text("Edit profile") }
                             androidx.compose.material3.TextButton(onClick = {
                                 scope.launch { SupabaseClientProvider.client.auth.signOut(); refreshAccount() }
