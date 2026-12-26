@@ -25,7 +25,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 private enum class MainTab(val label: String) {
-    DISCOVER("Discover"), DECISIONS("My decisions"), MATCHES("Matches"), CHATS("Chats"), PROFILE("Profile")
+    DISCOVER("Discover"), DECISIONS("My decisions"), MATCHES("Matches"),
+    CHATS("Chats"), PREFERENCES("Preferences"), PROFILE("Profile")
 }
 
 @Serializable
@@ -137,6 +138,7 @@ fun BhawsarApp() {
                         } else LiveChatScreen(current.profileId, conversationId, conversationName) {
                             selectedTab = MainTab.MATCHES
                         }
+                        MainTab.PREFERENCES -> PartnerPreferencesScreen(current.profileId)
                         MainTab.PROFILE -> Column(Modifier.padding(20.dp)) {
                             Text(current.displayName, style = MaterialTheme.typography.headlineSmall)
                             Text("Age: ${current.age}")
