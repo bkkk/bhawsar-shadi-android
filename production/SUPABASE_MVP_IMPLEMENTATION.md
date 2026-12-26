@@ -61,8 +61,11 @@ Migrations originally authored in the repository and follow-on hardening migrati
 11. 20261226001100_create_my_profile_rpc.sql — authenticated owner-bound profile creation (later hardened by 014).
 12. 20261226001200_admin_console_read_apis.sql — audited admin list reads for pending photos, admin users and platform settings.
 13. 20261226001300_hide_chat_history_after_match_end.sql — participants cannot read chat history after a match ends.
-14. 20261226001400_enforce_registration_policy.sql — block profile creation until registration policy is configured and revoke direct profile insert privileges.\n15. 20261226001500_harden_default_client_privileges.sql — remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future object defaults for the postgres migration role.\n16. 20261226001600_partner_preferences_rpc.sql — owner-bound, validated preference save API for age, height and preferred genders.
+14. 20261226001400_enforce_registration_policy.sql — block profile creation until registration policy is configured and revoke direct profile insert privileges.
+15. 20261226001500_harden_default_client_privileges.sql — remove client TRUNCATE/REFERENCES/TRIGGER privileges and tighten future object defaults for the postgres migration role.
+16. 20261226001600_partner_preferences_rpc.sql — owner-bound, validated preference save API for age, height and preferred genders.
 17. 20261226001700_optimize_auth_rls_initplans.sql — use statement-stable auth.uid() evaluation in three RLS policies to avoid per-row initplan overhead.
+18. 20261226001800_owner_profile_edit_rpc.sql — owner-bound profile edit API that does not expose moderation, verification, ownership or community controls.
 
 Migration 008 grants narrow reads only where owner/participant RLS permits access; discovery and private decisions remain behind allow-list RPCs.
 
@@ -87,7 +90,7 @@ The migrations are applied to a currently empty project, but this is not a produ
 
 The initial Supabase project has been created in the Mumbai region:
 - Project: `bhawsar-shadi`, ref `skpllabqjtapfooeygsk`, PostgreSQL 17.
-- Seventeen migrations are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
+- Eighteen migrations are applied to this project, including owner-bound profile creation, registration-policy enforcement, audited admin reads and active-match-only participant chat access.
 - The private `profile-photos` Storage bucket exists. Migration 015 removed authenticated/anon TRUNCATE, REFERENCES and TRIGGER table privileges and tightened default grants for future objects created by the `postgres` migration role. The provider-controlled `supabase_admin` default ACL was not changed. Migration 017 cleared the three Auth RLS initplan performance warnings.
 - Database health checks report no health warnings. Security lint still reports authenticated-callable SECURITY DEFINER RPCs; these have role/ownership checks and require further manual security review and two-account tests.
 - Registration and discovery policies are now `bhawsar_only`. Public profile creation is limited to Bhawsar community profiles; discovery is restricted to Bhawsar profiles and still applies each user's mutual preference filters.
@@ -99,10 +102,12 @@ The Android source in `android/` now includes:
 - Email/password sign-up and sign-in; Google OAuth code path (provider setup remains outstanding).
 - Adult profile creation for self or family-managed profiles using `create_my_profile`; profiles remain draft for moderation.
 - Live discovery and private Interested/Uninterested decisions through database RPCs.
-- Decision history with reversible choices, active mutual-match list and chat screens.\n- Partner Preferences editor for minimum/maximum age and height plus preferred genders, saved through an owner-checked RPC; discovery already applies two-way compatibility.
+- Decision history with reversible choices, active mutual-match list and chat screens.
+- Partner Preferences editor for minimum/maximum age and height plus preferred genders, saved through an owner-checked RPC; discovery already applies two-way compatibility.
+- Profile Editor for basic details, location, education, occupation, income range, about and family summary. An owner-checked RPC cannot update community, owner, approval or verification fields.
 - No service-role key or database password is placed in the client.
 
-**Not complete:** full profile editing, photo upload and signed-photo display, block/report/hide/delete UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
+**Not complete:** photo upload and signed-photo display, block/report/hide/delete UI, push notifications, chat Realtime subscription and device acceptance testing. The Android GitHub Actions build passed after the Partner Preferences screen was added and uploaded a new debug APK artifact (run 51906150330, expires 9 January 2027). This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed. This is a compile/package check only; no physical-device acceptance test or signed Play Store release has been performed.
 
 ## Admin console status
 
