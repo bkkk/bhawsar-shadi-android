@@ -55,3 +55,11 @@ For every future update, record:
 6. Remaining blockers and owner actions.
 
 Never record secrets, passwords, OAuth client secrets, private keys, service-role keys or identifiable member records in this log.
+
+### Dashboard documentation committed
+- Added root `PROJECT_DASHBOARD.md` as the current status overview.
+- Added this `production/WORKFLOW_LOG.md` as the dated engineering/change history.
+- Updated `production/README.md` to link both tracking documents.
+- Dashboard commit: `a514fd0a6f274566e5f0e284889631fa4fe07823`.
+- Workflow log commit: `a0c79b87adb0f7d26c2e2fbbdb4b113f2a221282`.
+- Production README link commit: `b85f2f4bbdfe5cc4c58eefe4d1e2a44a702feab7`.
