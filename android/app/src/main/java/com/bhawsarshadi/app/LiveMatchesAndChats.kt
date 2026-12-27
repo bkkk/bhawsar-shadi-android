@@ -14,6 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -234,7 +238,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
         } catch (error: Exception) {
             liveConnected = false
             info = "Auto-refresh is active. " + (error.message ?: "")
-            while (kotlinx.coroutines.isActive) {
+            while (true) {
                 kotlinx.coroutines.delay(5_000)
                 load()
             }
@@ -266,17 +270,16 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
             ) {
                 androidx.compose.material3.IconButton(onClick = onBackToMatches) {
                     androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                        Icons.Filled.ArrowBack,
                         contentDescription = "Back to matches"
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(otherName, style = MaterialTheme.typography.titleLarge)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Filled.Circle,
-                            contentDescription = null,
-                            tint = if (liveConnected) MaterialTheme.colorScheme.primary
+                        Text(
+                            "●",
+                            color = if (liveConnected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.padding(end = 5.dp)
                         )
@@ -291,10 +294,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                     onClick = { scope.launch { load() } },
                     enabled = !busy
                 ) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Filled.Refresh,
-                        contentDescription = "Refresh messages"
-                    )
+                    Text("↻", style = MaterialTheme.typography.titleLarge)
                 }
             }
         }
@@ -315,7 +315,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Filled.ChatBubble,
+                            Icons.Filled.ChatBubble,
                             contentDescription = null,
                             modifier = Modifier.padding(8.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -424,10 +424,7 @@ internal fun LiveChatScreen(profileId: String, conversationId: String, otherName
                             strokeWidth = 2.dp
                         )
                     } else {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "Send message"
-                        )
+                        Text("➤", style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
